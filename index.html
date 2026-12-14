@@ -166,14 +166,17 @@
         #navInf { display: none; }
         @media (max-width: 819px) {
             body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-            #navInf { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+            #navInf { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
                 background: rgba(15,23,42,.97); border-top: 1px solid var(--border-color); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px); }
             #navInf button { background: transparent; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: .62rem; font-weight: 800; text-transform: uppercase; cursor: pointer; border-radius: 10px; }
             #navInf button .ic { font-size: 1.15rem; line-height: 1; }
             #navInf button.active { color: #34d399; background: #052e22; }
             body[data-tab] [data-sec] { display: none !important; }
             body[data-tab="plan"] [data-sec="plan"], body[data-tab="mapa"] [data-sec="mapa"],
-            body[data-tab="detalle"] [data-sec="detalle"], body[data-tab="flota"] [data-sec="flota"] { display: flex !important; }
+            body[data-tab="detalle"] [data-sec="detalle"], body[data-tab="flota"] [data-sec="flota"], body[data-tab="rio"] [data-sec="rio"] { display: flex !important; }
+            #navInf button { font-size: .56rem; }
+            body[data-tab="rio"] #colRes { display: none; }
+            #cardRio td { white-space: normal; }
             body[data-tab="mapa"] #map { height: calc(100vh - 360px); min-height: 280px; }
             .summary-grid .sum-card { padding: 9px; }
             .status { padding: 10px 12px; }
@@ -203,6 +206,23 @@
         body.sol .progress-bar { background: #e2e8f0; }
         .perf-table input { padding: 6px; font-size: .78rem; border-radius: 6px; text-align: center; }
         .perf-table td, .perf-table th { padding: 4px; font-family: inherit; }
+        /* ---------- Río y clima ---------- */
+        .rio-alerta { border-radius: 14px; padding: 12px 14px; border: 1px solid; display: flex; flex-direction: column; gap: 4px; }
+        .rio-alerta .t { font-weight: 900; font-size: .85rem; text-transform: uppercase; letter-spacing: .4px; }
+        .rio-alerta .s { font-size: .72rem; line-height: 1.45; }
+        .rio-sub { font-size: .68rem; font-weight: 800; color: var(--accent-green-bright); text-transform: uppercase; margin-top: 4px; }
+        .rain-bar { height: 8px; border-radius: 4px; background: var(--bg-color); border: 1px solid var(--border-color); overflow: hidden; min-width: 50px; }
+        .rain-bar div { height: 100%; background: linear-gradient(90deg, #38bdf8, #6366f1); }
+        .tag-up { font-size: .55rem; font-weight: 800; color: #7dd3fc; background: #0c4a6e; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+        #graficoCaudal svg { width: 100%; height: auto; display: block; }
+        .log-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+        .log-list { font-family: monospace; font-size: .72rem; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+        .log-list div { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); }
+        .log-list button { background: none; border: none; color: #fb7185; font-size: .8rem; cursor: pointer; padding: 2px 6px; }
+        .src { font-size: .6rem; color: var(--text-muted); line-height: 1.5; }
+        .src a { color: var(--accent-cyan); }
+        body.sol .rain-bar { background: #e2e8f0; }
+        body.sol .tag-up { background: #e0f2fe; color: #075985; }
         .perf-title { font-size: .7rem; font-weight: 800; color: #e2e8f0; margin-bottom: 4px; }
 
         .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #059669; color: #fff; padding: 10px 16px; border-radius: 10px;
@@ -230,6 +250,7 @@
             <div class="bv-feat"><div class="n">1</div><div><b>Elija el trayecto</b><span>Origen y destino sobre el río, en la lista o en el mapa.</span></div></div>
             <div class="bv-feat"><div class="n">2</div><div><b>Ajuste la operación</b><span>RPM, corriente, combustible a bordo e ida y regreso.</span></div></div>
             <div class="bv-feat"><div class="n">3</div><div><b>Revise y comparta</b><span>Viabilidad por bote, tiempo, costo e informe para WhatsApp.</span></div></div>
+            <div class="bv-feat"><div class="n">4</div><div><b>Vigile el río</b><span>Lluvia aguas arriba, caudal pronosticado y riesgo de creciente.</span></div></div>
         </div>
         <div class="bv-warn">Datos de consumo y velocidad PROVISIONALES hasta recibir las mediciones de los comandantes.</div>
         <button type="button" id="btnIniciar" class="bv-start">INICIAR PLANEAMIENTO</button>
@@ -482,6 +503,53 @@
                     <button type="button" id="btnCompartir" class="btn btn-primary">Compartir</button>
                 </div>
             </div>
+
+            <div class="card" data-sec="rio" id="cardRio">
+                <div class="card-title">
+                    <span>Río y clima — pronóstico de creciente</span>
+                    <button type="button" id="btnActClima" class="btn" style="padding:6px 10px; font-size:.65rem;">↻ Actualizar</button>
+                </div>
+                <div id="climaEstado" class="hint">Sin datos todavía. Toque Actualizar con conexión a internet.</div>
+
+                <div id="rioAlerta" class="rio-alerta st-ok hidden">
+                    <div class="t" id="rioAlertaT"></div>
+                    <div class="s" id="rioAlertaS"></div>
+                    <div><button type="button" id="btnUsarAltas" class="btn hidden" style="margin-top:6px; padding:7px 10px; font-size:.68rem;">Usar corriente de aguas altas en el cálculo</button></div>
+                </div>
+
+                <div class="rio-sub">Lluvia por sector (mm)</div>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Sector</th><th class="c">Pasados<br>3 días</th><th class="c">Próximos<br>3 días</th><th style="width:28%">Pronóstico 7 días</th></tr></thead>
+                        <tbody id="tablaLluvia"><tr><td colspan="4" class="muted" style="text-align:center;padding:14px">—</td></tr></tbody>
+                    </table>
+                </div>
+
+                <div class="rio-sub">Caudal del río (GloFAS, m³/s)</div>
+                <div id="graficoCaudal" class="hint">—</div>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>Punto</th><th class="c">Hace<br>3 días</th><th class="c">Hoy</th><th class="c">Máx.<br>3 días</th><th class="c">Tendencia</th></tr></thead>
+                        <tbody id="tablaCaudal"><tr><td colspan="5" class="muted" style="text-align:center;padding:14px">—</td></tr></tbody>
+                    </table>
+                </div>
+
+                <div class="rio-sub">Bitácora de nivel del río (regla en la base)</div>
+                <div class="log-row">
+                    <div class="field-group"><label for="logFecha">Fecha</label><input type="date" id="logFecha"></div>
+                    <div class="field-group"><label for="logNivel">Nivel (m)</label><input type="number" id="logNivel" step="0.1" min="0" inputmode="decimal" placeholder="ej. 4.5"></div>
+                    <button type="button" id="btnLogGuardar" class="btn btn-primary" style="height:44px;">Guardar</button>
+                </div>
+                <div id="logLista" class="log-list"></div>
+                <div id="nivelPronostico" class="hint"></div>
+
+                <p class="src">
+                    Lluvia: pronóstico y estimación de Open-Meteo. Caudal: modelo GloFAS (Copernicus) vía Open-Meteo, resolución 5 km;
+                    es un modelo, no una medición. Datos <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).
+                    Niveles oficiales y alertas: <a href="https://fews.ideam.gov.co/visorfews/nacional" target="_blank" rel="noopener">visor FEWS del IDEAM</a>.
+                    Los umbrales de alerta son provisionales.
+                </p>
+            </div>
         </div>
     </div>
 </div>
@@ -489,6 +557,7 @@
     <button type="button" data-go="plan"><span class="ic">⚙</span>Planear</button>
     <button type="button" data-go="mapa"><span class="ic">🗺</span>Mapa</button>
     <button type="button" data-go="detalle"><span class="ic">☰</span>Detalle</button>
+    <button type="button" data-go="rio"><span class="ic">🌧</span>Río</button>
     <button type="button" data-go="flota"><span class="ic">⛴</span>Flota</button>
 </nav>
 <div id="toast" class="toast"></div>
@@ -499,7 +568,7 @@
 // =====================================================================
 // CONFIGURACIÓN — editar aquí cuando cambie la flota o los consumos
 // =====================================================================
-var APP_VERSION = "3.1";
+var APP_VERSION = "3.2";
 var RESERVA = 0.30;          // 30% del combustible a bordo no se planifica
 var MN_A_KM = 1.852;
 
@@ -1003,6 +1072,230 @@ function bindEvents() {
 }
 
 // =====================================================================
+// RÍO Y CLIMA — lluvia por sector, caudal GloFAS y bitácora de nivel
+// =====================================================================
+// Sectores de lluvia (coordenadas aproximadas). "arriba" = cuenca alta y piedemonte que alimentan el río.
+var SECTORES_LLUVIA = [
+    { n: "Toledo (cordillera)",      lat: 7.309, lng: -72.483, arriba: true },
+    { n: "Cubará (cuenca alta)",     lat: 7.001, lng: -72.108, arriba: true },
+    { n: "Saravena (piedemonte)",    lat: 6.956, lng: -71.872, arriba: true },
+    { n: "Fortul (piedemonte)",      lat: 6.796, lng: -71.772, arriba: true },
+    { n: "Arauquita",                lat: 7.030, lng: -71.433, arriba: false },
+    { n: "Base 20 de Julio",         lat: 7.088, lng: -70.770, arriba: false }
+];
+// Puntos del río para el caudal (el modelo toma el río más grande en 5 km)
+var PUNTOS_CAUDAL = [
+    { n: "Puerto Contreras", lat: 7.0516, lng: -71.8239 },
+    { n: "Arauquita",        lat: 7.0297, lng: -71.4327 },
+    { n: "Base 20 de Julio", lat: 7.0876, lng: -70.7698, base: true }
+];
+// Umbrales PROVISIONALES (ajustar con la experiencia)
+var UMBRAL = { lluviaMedia: 25, lluviaAlta: 60, subeMedia: 0.20, subeAlta: 0.50 };
+var CLAVE_CLIMA = "eofbc_clima_v1", CLAVE_NIVEL = "eofbc_nivel_v1";
+var clima = null;
+
+function hoyLocal() {
+    var d = new Date();
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+}
+function coords(lista, k) { return lista.map(function (p) { return p[k]; }).join(","); }
+function comoLista(j) { return Array.isArray(j) ? j : [j]; }
+function suma(arr, a, b) { var t = 0; for (var i = a; i < b && i < arr.length; i++) t += (arr[i] || 0); return t; }
+function leerJSON(k, def) { try { return JSON.parse(localStorage.getItem(k) || "null") || def; } catch (e) { return def; } }
+function grabarJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function fechaCorta(iso) { var p = iso.split("-"); return p[2] + "/" + p[1]; }
+
+function actualizarClima() {
+    var btn = $("btnActClima");
+    btn.disabled = true; btn.textContent = "Consultando…";
+    var tz = "America%2FBogota";
+    var uLluvia = "https://api.open-meteo.com/v1/forecast?latitude=" + coords(SECTORES_LLUVIA, "lat") +
+        "&longitude=" + coords(SECTORES_LLUVIA, "lng") + "&daily=precipitation_sum&past_days=3&forecast_days=7&timezone=" + tz;
+    var uCaudal = "https://flood-api.open-meteo.com/v1/flood?latitude=" + coords(PUNTOS_CAUDAL, "lat") +
+        "&longitude=" + coords(PUNTOS_CAUDAL, "lng") + "&daily=river_discharge,river_discharge_p25,river_discharge_p75&past_days=92&forecast_days=15";
+    Promise.all([
+        fetch(uLluvia).then(function (r) { if (!r.ok) throw new Error("lluvia " + r.status); return r.json(); }),
+        fetch(uCaudal).then(function (r) { if (!r.ok) throw new Error("caudal " + r.status); return r.json(); })
+    ]).then(function (res) {
+        clima = { t: Date.now(), lluvia: comoLista(res[0]), caudal: comoLista(res[1]) };
+        grabarJSON(CLAVE_CLIMA, clima);
+        renderClima();
+        toast("Datos de clima actualizados");
+    }).catch(function () {
+        $("climaEstado").textContent = (clima ? "No se pudo actualizar; se muestran los últimos datos guardados. " : "No se pudo consultar el servicio de clima. ") +
+            "Verifique la conexión a internet.";
+    }).then(function () { btn.disabled = false; btn.textContent = "↻ Actualizar"; });
+}
+
+function idxHoy(time) {
+    var h = hoyLocal(), i = time.indexOf(h);
+    if (i >= 0) return i;
+    for (i = 0; i < time.length; i++) if (time[i] > h) return Math.max(0, i - 1);
+    return time.length - 1;
+}
+
+function renderClima() {
+    if (!clima) return;
+    var horas = (Date.now() - clima.t) / 3600000;
+    $("climaEstado").textContent = "Actualizado: " + new Date(clima.t).toLocaleString("es-CO") +
+        (horas > 6 ? " — hace " + Math.round(horas) + " h; actualice cuando tenga señal." : "");
+
+    // ---- Lluvia ----
+    var filas = "", upPast = [], upNext = [], maxv = 1, datos = [];
+    clima.lluvia.forEach(function (loc, k) {
+        var s = SECTORES_LLUVIA[k]; if (!s || !loc.daily) return;
+        var t = loc.daily.time, pr = loc.daily.precipitation_sum, h = idxHoy(t);
+        var pasado = suma(pr, h - 3, h), prox = suma(pr, h, h + 3);
+        var serie = pr.slice(h, h + 7).map(function (v) { return v || 0; });
+        datos.push({ s: s, pasado: pasado, prox: prox, serie: serie, t: t.slice(h, h + 7) });
+        serie.forEach(function (v) { maxv = Math.max(maxv, v); });
+        if (s.arriba) { upPast.push(pasado); upNext.push(prox); }
+    });
+    datos.forEach(function (d) {
+        var barras = "<div style='display:flex;gap:2px;align-items:flex-end;height:26px'>" + d.serie.map(function (v, i) {
+            return "<div title='" + fechaCorta(d.t[i]) + ": " + fmt(v, 1) + " mm' style='flex:1;background:" + (v >= 20 ? "#6366f1" : "#38bdf8") +
+                ";opacity:" + (v > 0.1 ? 1 : 0.25) + ";height:" + Math.max(2, v / maxv * 26) + "px;border-radius:2px'></div>";
+        }).join("") + "</div>";
+        filas += "<tr><td>" + d.s.n + (d.s.arriba ? "<br><span class='tag-up' style='margin-left:0'>ARRIBA</span>" : "") + "</td>" +
+            "<td class='c'><b>" + fmt(d.pasado, 0) + "</b></td><td class='c'><b>" + fmt(d.prox, 0) + "</b></td><td>" + barras + "</td></tr>";
+    });
+    $("tablaLluvia").innerHTML = filas || "<tr><td colspan='4' class='muted'>Sin datos</td></tr>";
+    var prom = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
+    var lluviaPasada = prom(upPast), lluviaProx = prom(upNext);
+
+    // ---- Caudal ----
+    var fc = "", base = null;
+    clima.caudal.forEach(function (loc, k) {
+        var pt = PUNTOS_CAUDAL[k]; if (!pt || !loc.daily) return;
+        var t = loc.daily.time, q = loc.daily.river_discharge, h = idxHoy(t);
+        var qHoy = q[h], qAntes = q[Math.max(0, h - 3)], qMax = Math.max.apply(null, q.slice(h, h + 4).filter(function (v) { return v != null; }));
+        var cambio = qHoy ? (qMax - qHoy) / qHoy : 0;
+        var tend = cambio > UMBRAL.subeAlta ? "<span class='pill pill-bad'>SUBE FUERTE</span>" :
+                   cambio > UMBRAL.subeMedia ? "<span class='pill pill-warn'>SUBE</span>" :
+                   (qHoy < qAntes * 0.85 ? "<span class='pill pill-ok'>BAJA</span>" : "<span class='pill pill-ok'>ESTABLE</span>");
+        fc += "<tr><td>" + pt.n + "</td><td class='c'>" + fmt(qAntes || 0, 0) + "</td><td class='c'><b>" + fmt(qHoy || 0, 0) +
+            "</b></td><td class='c'>" + fmt(isFinite(qMax) ? qMax : 0, 0) + "</td><td class='c'>" + tend + "</td></tr>";
+        if (pt.base) base = { t: t, q: q, p25: loc.daily.river_discharge_p25, p75: loc.daily.river_discharge_p75, h: h, cambio: cambio, qHoy: qHoy, qMax: qMax };
+    });
+    $("tablaCaudal").innerHTML = fc || "<tr><td colspan='5' class='muted'>Sin datos</td></tr>";
+    var nivelModelo = ajustarNivel(base);
+    if (base) dibujarCaudal(base, nivelModelo);
+    renderBitacora(nivelModelo, base);
+
+    // ---- Alerta combinada ----
+    var cambio = base ? base.cambio : 0;
+    var nivel = (cambio > UMBRAL.subeAlta || lluviaPasada > UMBRAL.lluviaAlta || lluviaProx > UMBRAL.lluviaAlta) ? 2 :
+                (cambio > UMBRAL.subeMedia || lluviaPasada > UMBRAL.lluviaMedia || lluviaProx > UMBRAL.lluviaMedia) ? 1 : 0;
+    var box = $("rioAlerta");
+    box.classList.remove("hidden");
+    box.className = "rio-alerta " + ["st-ok", "st-warn", "st-bad"][nivel];
+    $("rioAlertaT").textContent = ["Riesgo de creciente bajo", "Posible aumento del nivel", "Alta probabilidad de creciente"][nivel];
+    var txt = "Lluvia aguas arriba (promedio de sectores): " + fmt(lluviaPasada, 0) + " mm en los últimos 3 días y " +
+        fmt(lluviaProx, 0) + " mm pronosticados para hoy y los 2 días siguientes.";
+    if (base && base.qHoy) txt += " Caudal en la base: " + fmt(base.qHoy, 0) + " m³/s hoy, " + (cambio >= 0 ? "hasta " + fmt(base.qMax, 0) + " m³/s (+" + fmt(cambio * 100, 0) + "%) en 3 días." : "en descenso.");
+    if (nivelModelo && base) {
+        var nHoy = nivelModelo.a + nivelModelo.b * base.qHoy, nMax = nivelModelo.a + nivelModelo.b * base.qMax;
+        txt += " Nivel estimado en la regla: " + fmt(nHoy, 1) + " m hoy, hasta " + fmt(nMax, 1) + " m.";
+    }
+    $("rioAlertaS").textContent = txt;
+    $("btnUsarAltas").classList.toggle("hidden", nivel === 0);
+}
+
+// Ajuste lineal nivel = a + b·caudal con las lecturas de la bitácora
+function ajustarNivel(base) {
+    if (!base) return null;
+    var log = leerJSON(CLAVE_NIVEL, []), xs = [], ys = [];
+    log.forEach(function (r) {
+        var i = base.t.indexOf(r.f);
+        if (i >= 0 && base.q[i] != null) { xs.push(base.q[i]); ys.push(r.m); }
+    });
+    if (xs.length < 5) return { n: xs.length, insuf: true };
+    var n = xs.length, mx = xs.reduce(function (a, b) { return a + b; }) / n, my = ys.reduce(function (a, b) { return a + b; }) / n;
+    var sxy = 0, sxx = 0, syy = 0;
+    for (var i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) * (xs[i] - mx); syy += (ys[i] - my) * (ys[i] - my); }
+    if (sxx === 0) return { n: n, insuf: true };
+    var b = sxy / sxx, a = my - b * mx, r2 = syy ? (sxy * sxy) / (sxx * syy) : 0;
+    if (b <= 0) return { n: n, insuf: true, raro: true };
+    return { a: a, b: b, r2: r2, n: n };
+}
+
+function dibujarCaudal(base, modelo) {
+    var h = base.h, ini = Math.max(0, h - 10), fin = Math.min(base.q.length, h + 11);
+    var t = base.t.slice(ini, fin), q = base.q.slice(ini, fin);
+    var p25 = (base.p25 || []).slice(ini, fin), p75 = (base.p75 || []).slice(ini, fin);
+    var vals = q.concat(p75).filter(function (v) { return v != null; });
+    if (!vals.length) { $("graficoCaudal").textContent = "Sin datos de caudal."; return; }
+    var W = 600, H = 170, L = 44, Rr = 10, T = 12, B = 26;
+    var ymax = Math.max.apply(null, vals) * 1.1, ymin = 0;
+    var X = function (i) { return L + i * (W - L - Rr) / Math.max(1, t.length - 1); };
+    var Y = function (v) { return T + (1 - (v - ymin) / (ymax - ymin)) * (H - T - B); };
+    var hoy = h - ini, svg = "<svg viewBox='0 0 " + W + " " + H + "' role='img' aria-label='Caudal del río en la base'>";
+    for (var g = 0; g <= 3; g++) {
+        var v = ymin + (ymax - ymin) * g / 3;
+        svg += "<line x1='" + L + "' x2='" + (W - Rr) + "' y1='" + Y(v) + "' y2='" + Y(v) + "' stroke='currentColor' stroke-opacity='.12'/>" +
+            "<text x='" + (L - 6) + "' y='" + (Y(v) + 3) + "' text-anchor='end' font-size='10' fill='currentColor' opacity='.6'>" + Math.round(v) + "</text>";
+    }
+    var banda = [], bandaInf = [];
+    for (var i = hoy; i < t.length; i++) if (p75[i] != null && p25[i] != null) { banda.push(X(i) + "," + Y(p75[i])); bandaInf.unshift(X(i) + "," + Y(p25[i])); }
+    if (banda.length > 1) svg += "<polygon points='" + banda.concat(bandaInf).join(" ") + "' fill='#38bdf8' fill-opacity='.18'/>";
+    var linea = function (a, b, dash) {
+        var pts = []; for (var i = a; i <= b; i++) if (q[i] != null) pts.push(X(i) + "," + Y(q[i]));
+        return pts.length > 1 ? "<polyline points='" + pts.join(" ") + "' fill='none' stroke='#22d3ee' stroke-width='2.5'" + (dash ? " stroke-dasharray='5 4'" : "") + "/>" : "";
+    };
+    svg += linea(0, hoy, false) + linea(hoy, t.length - 1, true);
+    svg += "<line x1='" + X(hoy) + "' x2='" + X(hoy) + "' y1='" + T + "' y2='" + (H - B) + "' stroke='#fbbf24' stroke-width='1.5'/>" +
+        "<text x='" + (X(hoy) + 4) + "' y='" + (T + 10) + "' font-size='10' fill='#fbbf24' font-weight='700'>HOY</text>";
+    for (i = 0; i < t.length; i += 5) svg += "<text x='" + X(i) + "' y='" + (H - 8) + "' text-anchor='middle' font-size='10' fill='currentColor' opacity='.6'>" + fechaCorta(t[i]) + "</text>";
+    svg += "<text x='" + L + "' y='" + (T - 2) + "' font-size='10' fill='currentColor' opacity='.6'>m³/s · base 20 de Julio · línea punteada y franja = pronóstico</text></svg>";
+    $("graficoCaudal").innerHTML = svg;
+}
+
+function renderBitacora(modelo, base) {
+    var log = leerJSON(CLAVE_NIVEL, []).sort(function (a, b) { return a.f < b.f ? 1 : -1; });
+    $("logLista").innerHTML = log.slice(0, 30).map(function (r) {
+        return "<div><span>" + r.f + "</span><b>" + fmt(r.m, 2) + " m</b><button type='button' data-borrar='" + r.f + "' title='Borrar'>✕</button></div>";
+    }).join("") || "<span class='muted'>Sin lecturas. Anote el nivel de la regla cada día.</span>";
+    $("logLista").querySelectorAll("button[data-borrar]").forEach(function (b) {
+        b.onclick = function () {
+            grabarJSON(CLAVE_NIVEL, leerJSON(CLAVE_NIVEL, []).filter(function (r) { return r.f !== b.dataset.borrar; }));
+            renderClima(); if (!clima) renderBitacora(null, null);
+        };
+    });
+    var el = $("nivelPronostico");
+    if (!base) { el.textContent = "Con datos de caudal, la app aprenderá a estimar el nivel en metros a partir de sus lecturas."; return; }
+    if (!modelo || modelo.insuf) {
+        el.textContent = (modelo && modelo.raro ? "Las lecturas aún no muestran relación con el caudal; siga registrando. " : "") +
+            "Lecturas que coinciden con datos de caudal: " + (modelo ? modelo.n : 0) + " de 5 necesarias para estimar el nivel en metros.";
+        return;
+    }
+    var h = base.h, partes = [];
+    for (var i = h; i < Math.min(base.q.length, h + 6); i++) if (base.q[i] != null) partes.push(fechaCorta(base.t[i]) + ": " + fmt(modelo.a + modelo.b * base.q[i], 1) + " m");
+    el.innerHTML = "<b>Nivel estimado en la regla:</b> " + partes.join(" · ") +
+        "<br>Ajuste con " + modelo.n + " lecturas (R² = " + fmt(modelo.r2, 2) + "). " +
+        (modelo.r2 < 0.6 ? "Ajuste débil: tómelo solo como tendencia." : "Ajuste aceptable; mejora con más lecturas.");
+}
+
+function initClima() {
+    clima = leerJSON(CLAVE_CLIMA, null);
+    $("logFecha").value = hoyLocal();
+    $("btnActClima").onclick = actualizarClima;
+    $("btnLogGuardar").onclick = function () {
+        var f = $("logFecha").value, m = parseFloat($("logNivel").value);
+        if (!f || !(m >= 0)) { toast("Indique fecha y nivel"); return; }
+        var log = leerJSON(CLAVE_NIVEL, []).filter(function (r) { return r.f !== f; });
+        log.push({ f: f, m: m }); grabarJSON(CLAVE_NIVEL, log);
+        $("logNivel").value = ""; toast("Lectura guardada: " + fmt(m, 2) + " m");
+        if (clima) renderClima(); else renderBitacora(null, null);
+    };
+    $("btnUsarAltas").onclick = function () {
+        $("temporadaSelect").value = "2.5"; $("corrienteKn").value = "2.5"; calcular(); toast("Corriente ajustada a aguas altas (2,5 kn)");
+    };
+    if (clima) renderClima(); else renderBitacora(null, null);
+    var viejo = !clima || (Date.now() - clima.t) > 3600000;
+    if (viejo && navigator.onLine !== false) actualizarClima();
+}
+
+// =====================================================================
 // EXPERIENCIA DE USUARIO: bienvenida, pestañas, modo sol, señal
 // =====================================================================
 function pref(k, v) {
@@ -1067,6 +1360,7 @@ window.addEventListener("load", function () {
     initMap();
     initUX();
     calcular(true);
+    initClima();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(function () {});
 });
 </script>
