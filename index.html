@@ -9,251 +9,282 @@
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="./icon-192.png">
     <link rel="apple-touch-icon" href="./icon-192.png">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#072a54">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
     <style>
+        /* =========================================================
+           Colores de la Infantería de Marina de Colombia
+           azul #0066ca · rojo #e3242b · dorado #eac102
+           ========================================================= */
         :root {
-            --bg-color: #020617;
-            --card-bg: #0f172a;
-            --accent-green: #10b981;
-            --accent-green-bright: #34d399;
-            --accent-blue: #3b82f6;
-            --accent-cyan: #22d3ee;
-            --accent-amber: #fbbf24;
-            --accent-rose: #f43f5e;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border-color: #1e293b;
+            --fondo: #041a36;
+            --tarjeta: #072a54;
+            --campo: #0a3567;
+            --borde: rgba(255, 255, 255, .13);
+            --azul: #0066ca;
+            --azul-claro: #4da3ff;
+            --rojo: #e3242b;
+            --dorado: #eac102;
+            --texto: #ffffff;
+            --texto-2: #b8cbe6;
+            --texto-3: #8aa4c8;
+            --ok: #22c55e;   --ok-fondo: rgba(34, 197, 94, .14);
+            --alerta: #f59e0b; --alerta-fondo: rgba(245, 158, 11, .14);
+            --peligro: #ff4d55; --peligro-fondo: rgba(255, 77, 85, .14);
+            /* compatibilidad con el código existente */
+            --bg-color: var(--fondo); --card-bg: var(--tarjeta); --border-color: var(--borde);
+            --text-main: var(--texto); --text-muted: var(--texto-2);
+            --accent-green: var(--ok); --accent-green-bright: var(--dorado);
+            --accent-cyan: var(--azul-claro); --accent-amber: var(--dorado);
         }
         * { box-sizing: border-box; margin: 0; padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        html, body { width: 100%; overflow-x: hidden; background: var(--bg-color); color: var(--text-main); min-height: 100vh; }
-        body { padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-        .container { width: 100%; max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-
-        header { background: var(--card-bg); border: 1px solid var(--border-color); padding: 14px 16px; border-radius: 16px;
-                 display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-        .title-row { display: flex; align-items: center; gap: 8px; }
-        .dot { width: 10px; height: 10px; background: var(--accent-green); border-radius: 50%; box-shadow: 0 0 8px var(--accent-green); }
-        h1 { font-size: 1.05rem; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; }
-        p.subtitle { font-size: .72rem; color: var(--text-muted); margin-top: 2px; }
-        .badge { background: var(--bg-color); border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 6px;
-                 font-size: .68rem; color: var(--text-muted); font-family: monospace; white-space: nowrap; }
-
-        .grid { display: flex; flex-direction: column; gap: 14px; }
-        @media (min-width: 820px) {
-            .grid { display: grid; grid-template-columns: 340px 1fr; grid-template-areas: "param res" "param det"; grid-template-rows: auto 1fr; align-items: start; }
-            #colParam { grid-area: param; } #colRes { grid-area: res; } #colDet { grid-area: det; }
-        }
-        .pill.m-only { display: none; }
-        @media (max-width: 480px) { .pill.m-only { display: inline-block; margin-top: 4px; } .col-estado { display: none; } }
-        .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-
-        .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px;
-                display: flex; flex-direction: column; gap: 12px; }
-        .card-title { font-size: .78rem; font-weight: 700; color: var(--accent-green-bright); text-transform: uppercase;
-                      border-bottom: 1px solid var(--border-color); padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-
-        .field-group { display: flex; flex-direction: column; gap: 6px; }
-        label, .lbl { font-size: .68rem; font-weight: 700; color: #cbd5e1; text-transform: uppercase; }
-        input, select, button { -webkit-appearance: none; appearance: none; outline: none; }
-        input, select { background: var(--bg-color); border: 1px solid var(--border-color); color: #fff; padding: 11px;
-                        border-radius: 10px; font-size: .9rem; font-weight: 600; width: 100%; }
-        input:focus, select:focus { border-color: var(--accent-green); }
-        input[type=range] { padding: 0; height: 28px; background: transparent; border: none; }
-        input[type=range]::-webkit-slider-runnable-track { height: 6px; background: var(--border-color); border-radius: 3px; }
-        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-cyan); margin-top: -7px; }
-        input[type=range]::-moz-range-track { height: 6px; background: var(--border-color); border-radius: 3px; }
-        input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent-cyan); border: none; }
-        .flex-row { display: flex; gap: 8px; align-items: center; }
-        .row-between { display: flex; justify-content: space-between; align-items: center; }
-
-        .toggle-group { display: flex; background: var(--bg-color); border: 1px solid var(--border-color); padding: 3px; border-radius: 10px; gap: 4px; }
-        .btn-toggle { flex: 1; padding: 9px 6px; border: none; background: transparent; color: var(--text-muted); font-size: .72rem;
-                      font-weight: 700; border-radius: 8px; cursor: pointer; }
-        .btn-toggle.active { background: #059669; color: #fff; }
-        .btn { border: 1px solid var(--border-color); background: var(--bg-color); color: #e2e8f0; padding: 10px 12px; border-radius: 10px;
-               font-size: .75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-        .btn:active { transform: scale(.98); }
-        .btn-primary { background: #059669; border-color: #059669; color: #fff; }
-        .btn-icon { padding: 10px; width: 44px; flex: none; }
-
-        .hint { font-size: .66rem; color: var(--text-muted); line-height: 1.4; }
-        .auto-tag { font-size: .6rem; color: var(--accent-cyan); font-weight: 700; }
-
-        /* Estado de misión */
-        .status { border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; border: 1px solid; }
-        .status .ico { font-size: 1.4rem; line-height: 1; }
-        .status .st-title { font-weight: 900; font-size: .85rem; text-transform: uppercase; letter-spacing: .4px; }
-        .status .st-sub { font-size: .72rem; margin-top: 2px; opacity: .9; }
-        .st-ok   { background: #052e22; border-color: #065f46; color: #6ee7b7; }
-        .st-warn { background: #3a2a05; border-color: #92400e; color: #fcd34d; }
-        .st-bad  { background: #3b0a14; border-color: #9f1239; color: #fda4af; }
-
-        .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        @media (min-width: 560px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
-        .sum-card { background: var(--card-bg); border: 1px solid var(--border-color); padding: 11px; border-radius: 12px; display: flex; flex-direction: column; min-width: 0; }
-        .sum-title { font-size: .62rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
-        .sum-val { font-size: 1.05rem; font-weight: 900; color: var(--accent-green-bright); font-family: monospace; margin: 2px 0; overflow-wrap: anywhere; }
-        .sum-sub { font-size: .63rem; color: #64748b; }
-
-        #map { width: 100%; height: 340px; border-radius: 12px; border: 1px solid var(--border-color); z-index: 1; background: #0b1329; }
-        .map-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .62rem; color: var(--text-muted); }
-        .map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
-        .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color); }
-        .leaflet-popup-content { font-family: monospace; font-size: .75rem; margin: 10px 12px; }
-        .pop-btns { display: flex; gap: 6px; margin-top: 8px; }
-        .pop-btns button { flex: 1; padding: 6px 8px; border-radius: 6px; border: none; font-weight: 700; font-size: .68rem; cursor: pointer; }
-        .pb-o { background: #1d4ed8; color: #fff; } .pb-d { background: #be123c; color: #fff; }
-        .leaflet-tooltip.lbl-pt { background: rgba(2,6,23,.85); color: #e2e8f0; border: 1px solid var(--border-color); font-size: .62rem; font-weight: 700; padding: 1px 5px; box-shadow: none; }
-        .leaflet-tooltip.lbl-pt::before { display: none; }
-
-        .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; border: 1px solid var(--border-color); background: #0b1329; }
-        table { width: 100%; border-collapse: collapse; font-size: .74rem; text-align: left; }
-        th { color: var(--text-muted); border-bottom: 1px solid var(--border-color); padding: 8px 6px; text-transform: uppercase; font-family: monospace; font-size: .62rem; white-space: nowrap; }
-        td { padding: 9px 6px; border-bottom: 1px solid var(--border-color); font-family: monospace; vertical-align: top; }
-        tr:last-child td { border-bottom: none; }
-        .c { text-align: center; } .r { text-align: right; }
-        .muted { font-size: .6rem; color: var(--text-muted); }
-        .progress-bar { width: 100%; min-width: 60px; background: var(--bg-color); border-radius: 4px; height: 6px; overflow: hidden; margin-top: 4px; border: 1px solid var(--border-color); position: relative; }
-        .progress-fill { height: 100%; }
-        .progress-mark { position: absolute; top: -1px; bottom: -1px; left: 70%; width: 2px; background: var(--accent-amber); }
-        .pill { display: inline-block; font-size: .58rem; font-weight: 800; padding: 2px 6px; border-radius: 4px; letter-spacing: .3px; }
-        .pill-ok { background: #064e3b; color: #6ee7b7; } .pill-warn { background: #78350f; color: #fde68a; } .pill-bad { background: #881337; color: #fecdd3; }
+        html, body { width: 100%; overflow-x: hidden; background: var(--fondo); color: var(--texto); min-height: 100vh; font-size: 16px; }
+        body { padding-bottom: env(safe-area-inset-bottom); -webkit-tap-highlight-color: transparent; }
+        .num { font-variant-numeric: tabular-nums; }
         .hidden { display: none !important; }
 
-        /* ---------- Bienvenida ---------- */
-        #bienvenida { position: fixed; inset: 0; z-index: 2000; background: radial-gradient(ellipse at 50% 0%, #0b3b35 0%, #020617 60%);
-            display: flex; align-items: center; justify-content: center; padding: 24px; padding-top: calc(24px + env(safe-area-inset-top)); overflow-y: auto;
-            transition: opacity .35s, visibility .35s; }
-        #bienvenida.oculta { opacity: 0; visibility: hidden; }
-        .bv-box { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 18px; text-align: center; }
-        .bv-logo { margin: 0 auto; filter: drop-shadow(0 0 24px rgba(16,185,129,.35)); }
-        .bv-title { font-size: 1.5rem; font-weight: 900; letter-spacing: .5px; text-transform: uppercase; line-height: 1.15; color: #fff; }
-        .bv-sub { font-size: .8rem; color: var(--text-muted); margin-top: 6px; }
-        .bv-feats { display: flex; flex-direction: column; gap: 8px; text-align: left; }
-        .bv-feat { display: flex; gap: 12px; align-items: center; background: rgba(15,23,42,.8); border: 1px solid var(--border-color); border-radius: 12px; padding: 11px 13px; }
-        .bv-feat .n { flex: none; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .8rem; background: #064e3b; color: #6ee7b7; }
-        .bv-feat b { display: block; font-size: .8rem; color: #e2e8f0; }
-        .bv-feat span { font-size: .7rem; color: var(--text-muted); }
-        .bv-start { padding: 16px; font-size: .95rem; border-radius: 14px; background: #059669; border: none; color: #fff; font-weight: 900; letter-spacing: .4px; cursor: pointer; box-shadow: 0 8px 24px rgba(5,150,105,.35); }
-        .bv-start:active { transform: scale(.98); }
-        .bv-foot { display: flex; justify-content: space-between; align-items: center; font-size: .68rem; color: var(--text-muted); gap: 10px; flex-wrap: wrap; }
-        .bv-foot label { display: flex; align-items: center; gap: 6px; text-transform: none; font-weight: 600; color: var(--text-muted); font-size: .7rem; cursor: pointer; }
-        .bv-foot input { width: 18px; height: 18px; padding: 0; appearance: auto; -webkit-appearance: checkbox; accent-color: #10b981; }
-        .bv-warn { font-size: .68rem; color: #fcd34d; background: #3a2a05; border: 1px solid #92400e; border-radius: 10px; padding: 8px 10px; }
+        /* ---------- Encabezado con franjas de la bandera ---------- */
+        .top { background: linear-gradient(180deg, #0b3f7d 0%, var(--tarjeta) 100%); border-top: 6px solid var(--rojo);
+               padding: calc(10px + env(safe-area-inset-top)) 14px 12px; border-bottom: 3px solid var(--rojo); }
+        .top-in { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+        .top-in img { width: 46px; height: auto; flex: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+        .top-txt { flex: 1; min-width: 0; }
+        .top-txt h1 { font-size: 1.05rem; font-weight: 800; letter-spacing: .3px; line-height: 1.15; }
+        .top-txt p { font-size: .75rem; color: var(--texto-2); margin-top: 2px; }
+        .top-act { display: flex; gap: 6px; align-items: center; }
+        .net { font-size: .62rem; font-weight: 800; padding: 4px 8px; border-radius: 999px; letter-spacing: .3px; white-space: nowrap; }
+        .net.on { background: var(--ok-fondo); color: #86efac; } .net.off { background: var(--alerta-fondo); color: #fcd34d; }
+        .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--borde); background: rgba(255,255,255,.06);
+                    color: var(--texto); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .icon-btn svg { width: 20px; height: 20px; }
 
-        /* ---------- Encabezado ---------- */
-        .hdr-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-        .net { font-size: .6rem; font-weight: 800; padding: 4px 8px; border-radius: 999px; letter-spacing: .4px; }
-        .net.on { background: #064e3b; color: #6ee7b7; } .net.off { background: #78350f; color: #fde68a; }
-        .icon-btn { width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-color); color: #e2e8f0; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-        .title-row svg { flex: none; }
+        .container { width: 100%; max-width: 1040px; margin: 0 auto; padding: 14px 12px 20px; }
+        .grid { display: flex; flex-direction: column; gap: 14px; }
+        .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        @media (min-width: 860px) {
+            .grid { display: grid; grid-template-columns: 370px 1fr; grid-template-areas: "param res" "param det"; grid-template-rows: auto 1fr; align-items: start; }
+            #colParam { grid-area: param; } #colRes { grid-area: res; } #colDet { grid-area: det; }
+        }
 
-        /* ---------- Botones RPM ---------- */
-        .rpm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-        .rpm-btn { border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-muted); border-radius: 10px; padding: 10px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-        .rpm-btn b { font-size: .9rem; font-family: monospace; color: #e2e8f0; }
-        .rpm-btn span { font-size: .56rem; font-weight: 700; text-transform: uppercase; }
-        .rpm-btn.active { background: #059669; border-color: #059669; color: #d1fae5; }
+        /* ---------- Tarjetas y campos ---------- */
+        .card { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px;
+                box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+        .card-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .card-title > span:first-child, .card-title h2 { font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+        .card-title .paso { width: 26px; height: 26px; border-radius: 50%; background: var(--azul); color: #fff; font-size: .8rem; font-weight: 900;
+                            display: inline-flex; align-items: center; justify-content: center; flex: none; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        label, .lbl { font-size: .82rem; font-weight: 600; color: var(--texto-2); }
+        input, select, button { -webkit-appearance: none; appearance: none; outline: none; font-size: 1rem; }
+        input, select { background: var(--campo); border: 1px solid var(--borde); color: var(--texto); padding: 13px 12px; border-radius: 12px;
+                        font-weight: 600; width: 100%; min-height: 48px; }
+        select { background-image: linear-gradient(45deg, transparent 50%, var(--texto-2) 50%), linear-gradient(135deg, var(--texto-2) 50%, transparent 50%);
+                 background-position: calc(100% - 18px) 21px, calc(100% - 13px) 21px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+        input:focus, select:focus { border-color: var(--azul-claro); box-shadow: 0 0 0 3px rgba(77,163,255,.25); }
+        input[type=range] { padding: 0; min-height: 34px; background: transparent; border: none; box-shadow: none; }
+        input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--campo); border-radius: 4px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: var(--dorado); margin-top: -9px; border: 3px solid var(--tarjeta); }
+        input[type=range]::-moz-range-track { height: 8px; background: var(--campo); border-radius: 4px; }
+        input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--dorado); border: 3px solid var(--tarjeta); }
+        .flex-row { display: flex; gap: 8px; align-items: center; }
+        .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .hint { font-size: .8rem; color: var(--texto-3); line-height: 1.45; }
+        .auto-tag { font-size: .7rem; color: var(--dorado); font-weight: 700; }
+
+        .toggle-group { display: flex; background: var(--campo); border: 1px solid var(--borde); padding: 4px; border-radius: 14px; gap: 4px; }
+        .btn-toggle { flex: 1; padding: 11px 6px; border: none; background: transparent; color: var(--texto-2); font-size: .88rem; font-weight: 700; border-radius: 10px; cursor: pointer; min-height: 44px; }
+        .btn-toggle.active { background: var(--azul); color: #fff; box-shadow: 0 2px 8px rgba(0,102,202,.45); }
+        .btn { border: 1px solid var(--borde); background: rgba(255,255,255,.07); color: var(--texto); padding: 11px 14px; border-radius: 12px;
+               font-size: .88rem; font-weight: 700; cursor: pointer; white-space: nowrap; min-height: 44px; }
+        .btn:active, .btn-toggle:active, .rpm-btn:active { transform: scale(.98); }
+        .btn-primary { background: var(--azul); border-color: var(--azul); color: #fff; }
+        .btn-dorado { background: var(--dorado); border-color: var(--dorado); color: #072a54; }
+        .btn-icon { width: 48px; flex: none; padding: 0; font-size: 1.2rem; }
+
+        /* ---------- Resultado principal ---------- */
+        .status { border-radius: 18px; padding: 16px; display: flex; gap: 14px; align-items: center; border: 1px solid; border-left-width: 6px; }
+        .status .ico { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 900; flex: none; }
+        .status .st-title { font-weight: 900; font-size: 1.1rem; line-height: 1.2; }
+        .status .st-sub { font-size: .85rem; margin-top: 4px; line-height: 1.4; color: var(--texto-2); }
+        .st-ok   { background: var(--ok-fondo); border-color: var(--ok); } .st-ok .ico { background: var(--ok); color: #052e16; } .st-ok .st-title { color: #86efac; }
+        .st-warn { background: var(--alerta-fondo); border-color: var(--alerta); } .st-warn .ico { background: var(--alerta); color: #451a03; } .st-warn .st-title { color: #fcd34d; }
+        .st-bad  { background: var(--peligro-fondo); border-color: var(--peligro); } .st-bad .ico { background: var(--peligro); color: #fff; } .st-bad .st-title { color: #fda4af; }
+
+        .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        @media (min-width: 600px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } .sum-val { font-size: 1.2rem; } }
+        .sum-card { background: var(--tarjeta); border: 1px solid var(--borde); padding: 13px; border-radius: 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .sum-title { font-size: .76rem; font-weight: 600; color: var(--texto-2); }
+        .sum-val { font-size: 1.45rem; font-weight: 900; color: var(--texto); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.15; margin-top: 2px; }
+        .sum-card.dest { background: linear-gradient(135deg, #0b4a93, #0066ca); border-color: transparent; }
+        .sum-card.dest .sum-title, .sum-card.dest .sum-sub { color: #dbeafe; }
+        .sum-sub { font-size: .74rem; color: var(--texto-3); }
+
+        /* ---------- RPM ---------- */
+        .rpm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        @media (min-width: 420px) { .rpm-grid { grid-template-columns: repeat(4, 1fr); } }
+        .rpm-btn { border: 1px solid var(--borde); background: var(--campo); color: var(--texto-2); border-radius: 14px; padding: 10px 4px; cursor: pointer;
+                   display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; }
+        .rpm-btn b { font-size: 1.05rem; color: var(--texto); font-variant-numeric: tabular-nums; }
+        .rpm-btn span { font-size: .72rem; font-weight: 600; }
+        .rpm-btn.active { background: var(--azul); border-color: var(--azul); color: #dbeafe; box-shadow: 0 2px 8px rgba(0,102,202,.45); }
         .rpm-btn.active b { color: #fff; }
 
-        /* ---------- Navegación inferior (celular) ---------- */
-        #navInf { display: none; }
-        @media (max-width: 819px) {
-            body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+        /* ---------- Botes (tarjetas) ---------- */
+        .botes { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media (min-width: 640px) { .botes { grid-template-columns: repeat(2, 1fr); } }
+        .bote { background: var(--campo); border: 1px solid var(--borde); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border-left: 5px solid var(--ok); }
+        .bote.e1 { border-left-color: var(--alerta); } .bote.e2 { border-left-color: var(--peligro); }
+        .bote-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .bote-cab b { font-size: 1.05rem; } .bote-cab small { display: block; color: var(--texto-2); font-size: .8rem; margin-top: 2px; }
+        .bote-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+        .bote-datos div { display: flex; flex-direction: column; }
+        .bote-datos span { font-size: .74rem; color: var(--texto-3); }
+        .bote-datos strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+        .progress-bar { width: 100%; background: rgba(0,0,0,.25); border-radius: 6px; height: 10px; overflow: hidden; position: relative; }
+        .progress-fill { height: 100%; border-radius: 6px; }
+        .progress-mark { position: absolute; top: -2px; bottom: -2px; left: 70%; width: 2px; background: var(--dorado); }
+        .tanque-txt { display: flex; justify-content: space-between; font-size: .76rem; color: var(--texto-2); margin-top: 5px; }
+        .pill { display: inline-block; font-size: .7rem; font-weight: 800; padding: 4px 9px; border-radius: 999px; letter-spacing: .2px; white-space: nowrap; }
+        .pill-ok { background: var(--ok-fondo); color: #86efac; } .pill-warn { background: var(--alerta-fondo); color: #fcd34d; } .pill-bad { background: var(--peligro-fondo); color: #fda4af; }
+
+        /* ---------- Tablas (río, flota) ---------- */
+        .table-container { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; border: 1px solid var(--borde); background: var(--campo); }
+        table { width: 100%; border-collapse: collapse; font-size: .85rem; text-align: left; }
+        th { color: var(--texto-2); border-bottom: 1px solid var(--borde); padding: 9px 8px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+        td { padding: 10px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; font-variant-numeric: tabular-nums; }
+        tr:last-child td { border-bottom: none; }
+        .c { text-align: center; } .r { text-align: right; }
+        .muted { font-size: .74rem; color: var(--texto-3); }
+
+        /* ---------- Mapa ---------- */
+        #map { width: 100%; height: 360px; border-radius: 14px; border: 1px solid var(--borde); z-index: 1; background: #0b1f3d; }
+        .map-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: .76rem; color: var(--texto-2); }
+        .map-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1.5px solid #fff; }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--borde); }
+        .leaflet-popup-content { font-size: .85rem; margin: 12px 14px; line-height: 1.4; }
+        .pop-btns { display: flex; gap: 6px; margin-top: 10px; }
+        .pop-btns button { flex: 1; padding: 9px 10px; border-radius: 8px; border: none; font-weight: 800; font-size: .8rem; cursor: pointer; }
+        .pb-o { background: var(--azul); color: #fff; } .pb-d { background: var(--rojo); color: #fff; }
+        .leaflet-tooltip.lbl-pt { background: rgba(4,26,54,.9); color: #fff; border: 1px solid var(--borde); font-size: .7rem; font-weight: 800; padding: 2px 6px; box-shadow: none; }
+        .leaflet-tooltip.lbl-pt::before { display: none; }
+
+        /* ---------- Desplegables ---------- */
+        details.notes summary { cursor: pointer; font-size: .88rem; color: var(--texto); font-weight: 700; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 32px; }
+        details.notes summary::-webkit-details-marker { display: none; }
+        details.notes summary::before { content: "▸"; color: var(--dorado); transition: transform .15s; }
+        details.notes[open] summary::before { transform: rotate(90deg); }
+        details.notes > div { font-size: .82rem; color: var(--texto-2); line-height: 1.55; margin-top: 8px; }
+        .perf-table input { padding: 8px; font-size: .9rem; border-radius: 8px; text-align: center; min-height: 40px; }
+        .perf-table td, .perf-table th { padding: 4px; }
+        .perf-title { font-size: .88rem; font-weight: 800; color: var(--texto); margin-bottom: 4px; }
+
+        /* ---------- Bienvenida ---------- */
+        #bienvenida { position: fixed; inset: 0; z-index: 2000; background: var(--azul); display: flex; flex-direction: column; overflow-y: auto; transition: opacity .35s, visibility .35s; }
+        #bienvenida::before, #bienvenida::after { content: ""; display: block; height: 4vh; min-height: 22px; background: var(--rojo); flex: none; }
+        #bienvenida.oculta { opacity: 0; visibility: hidden; }
+        .bv-box { flex: 1; width: 100%; max-width: 440px; margin: 0 auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; text-align: center; justify-content: center; }
+        .bv-logo { width: 96px; margin: 0 auto; filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+        .bv-title { font-size: 1.45rem; font-weight: 900; line-height: 1.1; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.25); }
+        .bv-sub { font-size: .88rem; color: #dbeafe; margin-top: 6px; }
+        .bv-lema { font-size: .75rem; color: var(--dorado); font-weight: 800; letter-spacing: 1.5px; margin-top: 4px; }
+        .bv-feats { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+        .bv-feat { display: flex; gap: 12px; align-items: center; background: rgba(4,26,54,.35); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 8px 12px; }
+        .bv-feat .n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .9rem; background: var(--dorado); color: #072a54; }
+        .bv-feat b { display: block; font-size: .92rem; color: #fff; }
+        .bv-feat span { font-size: .78rem; color: #dbeafe; line-height: 1.3; display: block; }
+        .bv-start { padding: 17px; font-size: 1.05rem; border-radius: 16px; background: var(--dorado); border: none; color: #072a54; font-weight: 900; letter-spacing: .3px; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+        .bv-foot { display: flex; justify-content: space-between; align-items: center; font-size: .78rem; color: #dbeafe; gap: 10px; flex-wrap: wrap; }
+        .bv-foot label { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #dbeafe; font-size: .82rem; cursor: pointer; }
+        .bv-foot input { width: 20px; height: 20px; min-height: 0; padding: 0; appearance: auto; -webkit-appearance: checkbox; accent-color: var(--dorado); }
+        .bv-warn { font-size: .78rem; color: #fde68a; background: rgba(120,53,15,.45); border: 1px solid rgba(245,158,11,.5); border-radius: 12px; padding: 9px 11px; line-height: 1.4; }
+
+        /* ---------- Río y clima ---------- */
+        .rio-alerta { border-radius: 16px; padding: 14px; border: 1px solid; border-left-width: 6px; display: flex; flex-direction: column; gap: 6px; }
+        .rio-alerta .t { font-weight: 900; font-size: 1.05rem; }
+        .rio-alerta .s { font-size: .85rem; line-height: 1.5; color: var(--texto-2); }
+        .rio-sub { font-size: .9rem; font-weight: 800; color: var(--dorado); margin-top: 6px; }
+        .tag-up { font-size: .62rem; font-weight: 800; color: #bfdbfe; background: rgba(0,102,202,.45); padding: 2px 6px; border-radius: 6px; }
+        #graficoCaudal svg, #graficoNivel svg { width: 100%; height: auto; display: block; color: var(--texto-2); }
+        .log-row { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr) auto; gap: 8px; align-items: end; }
+        .log-list { font-size: .85rem; display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+        .log-list div { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border: 1px solid var(--borde); border-radius: 10px; background: var(--campo); font-variant-numeric: tabular-nums; }
+        .log-list button { background: none; border: none; color: #fda4af; font-size: .95rem; cursor: pointer; padding: 2px 8px; min-height: 0; }
+        .src { font-size: .74rem; color: var(--texto-3); line-height: 1.55; }
+        .src a { color: var(--azul-claro); }
+
+        /* ---------- Avisos ---------- */
+        .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--dorado); color: #072a54;
+                 padding: 11px 18px; border-radius: 12px; font-size: .9rem; font-weight: 800; z-index: 1500; opacity: 0; transition: opacity .2s; pointer-events: none;
+                 box-shadow: 0 6px 18px rgba(0,0,0,.3); max-width: 90vw; text-align: center; }
+        .toast.show { opacity: 1; }
+
+        /* ---------- Barra de resultado + navegación (celular) ---------- */
+        #barraRes, #navInf { display: none; }
+        @media (max-width: 859px) {
+            body { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+            body[data-tab="plan"] { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
             #navInf { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
-                background: rgba(15,23,42,.97); border-top: 1px solid var(--border-color); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px); }
-            #navInf button { background: transparent; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; font-size: .62rem; font-weight: 800; text-transform: uppercase; cursor: pointer; border-radius: 10px; }
-            #navInf button .ic { font-size: 1.15rem; line-height: 1; }
-            #navInf button.active { color: #34d399; background: #052e22; }
+                      background: var(--tarjeta); border-top: 3px solid var(--rojo); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+            #navInf button { background: transparent; border: none; color: var(--texto-2); display: flex; flex-direction: column; align-items: center; gap: 3px;
+                             padding: 6px 0; font-size: .7rem; font-weight: 700; cursor: pointer; border-radius: 12px; min-height: 52px; }
+            #navInf button svg { width: 24px; height: 24px; }
+            #navInf button.active { color: #fff; background: var(--azul); }
+            body[data-tab="plan"] #barraRes { display: flex; }
+            #barraRes { position: fixed; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 899; align-items: center; gap: 10px;
+                        background: #0b3f7d; border: 1px solid var(--borde); border-left: 6px solid var(--ok); border-radius: 14px; padding: 9px 10px 9px 12px;
+                        box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+            #barraRes.e1 { border-left-color: var(--alerta); } #barraRes.e2 { border-left-color: var(--peligro); }
+            #barraRes .br-txt { flex: 1; min-width: 0; }
+            #barraRes b { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            #barraRes span { font-size: .78rem; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+            #barraRes .btn { min-height: 40px; padding: 8px 12px; font-size: .8rem; }
             body[data-tab] [data-sec] { display: none !important; }
-            body[data-tab="plan"] [data-sec="plan"], body[data-tab="mapa"] [data-sec="mapa"],
-            body[data-tab="detalle"] [data-sec="detalle"], body[data-tab="flota"] [data-sec="flota"], body[data-tab="rio"] [data-sec="rio"] { display: flex !important; }
-            #navInf button { font-size: .56rem; }
-            body[data-tab="rio"] #colRes { display: none; }
-            #cardRio td { white-space: normal; }
-            body[data-tab="mapa"] #map { height: calc(100vh - 360px); min-height: 280px; }
-            .summary-grid .sum-card { padding: 9px; }
-            .status { padding: 10px 12px; }
+            body[data-tab="plan"] [data-sec="plan"], body[data-tab="mapa"] [data-sec="mapa"], body[data-tab="detalle"] [data-sec="detalle"],
+            body[data-tab="flota"] [data-sec="flota"], body[data-tab="rio"] [data-sec="rio"] { display: flex !important; }
+            body[data-tab="rio"] #colRes, body[data-tab="flota"] #colRes { display: none; }
+            body[data-tab="mapa"] #map { height: calc(100vh - 330px); min-height: 300px; }
+            .top-txt p { display: none; }
+            .card { padding: 14px; }
         }
 
         /* ---------- Modo sol (alto contraste claro) ---------- */
-        body.sol { --bg-color: #e2e8f0; --card-bg: #ffffff; --text-main: #020617; --text-muted: #334155; --border-color: #94a3b8;
-                   --accent-green-bright: #047857; --accent-cyan: #0e7490; --accent-amber: #b45309; }
-        body.sol, body.sol html { background: #e2e8f0; }
-        body.sol h1, body.sol h3, body.sol .perf-title, body.sol .bv-feat b { color: #020617 !important; }
-        body.sol label, body.sol .lbl { color: #0f172a; }
-        body.sol input, body.sol select { color: #020617; background: #f8fafc; border-color: #64748b; }
-        body.sol .btn, body.sol .icon-btn { color: #020617; background: #f8fafc; }
-        body.sol .btn-primary { color: #fff; background: #047857; }
-        body.sol .rpm-btn b { color: #020617; } body.sol .rpm-btn.active b { color: #fff; }
-        body.sol .table-container, body.sol table, body.sol td, body.sol th { background: #fff; }
-        body.sol [style*="color:#fff"], body.sol [style*="color: #fff"] { color: #020617 !important; }
-        body.sol [style*="color:#34d399"], body.sol .sum-val { color: #047857 !important; }
-        body.sol [style*="color:#fbbf24"] { color: #b45309 !important; }
-        body.sol #cardRestante { color: #0e7490 !important; } body.sol #cardAutonomiaReserva { color: #b45309 !important; }
-        body.sol .sum-sub, body.sol .muted { color: #334155 !important; }
-        body.sol .st-ok { background: #d1fae5; color: #064e3b; border-color: #047857; }
-        body.sol .st-warn { background: #fef3c7; color: #78350f; border-color: #b45309; }
-        body.sol .st-bad { background: #ffe4e6; color: #881337; border-color: #be123c; }
-        body.sol #navInf { background: rgba(255,255,255,.97); }
-        body.sol #navInf button.active { background: #d1fae5; color: #047857; }
-        body.sol .progress-bar { background: #e2e8f0; }
-        .perf-table input { padding: 6px; font-size: .78rem; border-radius: 6px; text-align: center; }
-        .perf-table td, .perf-table th { padding: 4px; font-family: inherit; }
-        /* ---------- Río y clima ---------- */
-        .rio-alerta { border-radius: 14px; padding: 12px 14px; border: 1px solid; display: flex; flex-direction: column; gap: 4px; }
-        .rio-alerta .t { font-weight: 900; font-size: .85rem; text-transform: uppercase; letter-spacing: .4px; }
-        .rio-alerta .s { font-size: .72rem; line-height: 1.45; }
-        .rio-sub { font-size: .68rem; font-weight: 800; color: var(--accent-green-bright); text-transform: uppercase; margin-top: 4px; }
-        .rain-bar { height: 8px; border-radius: 4px; background: var(--bg-color); border: 1px solid var(--border-color); overflow: hidden; min-width: 50px; }
-        .rain-bar div { height: 100%; background: linear-gradient(90deg, #38bdf8, #6366f1); }
-        .tag-up { font-size: .55rem; font-weight: 800; color: #7dd3fc; background: #0c4a6e; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
-        #graficoCaudal svg, #graficoNivel svg { width: 100%; height: auto; display: block; }
-        .log-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
-        .log-list { font-family: monospace; font-size: .72rem; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
-        .log-list div { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); }
-        .log-list button { background: none; border: none; color: #fb7185; font-size: .8rem; cursor: pointer; padding: 2px 6px; }
-        .src { font-size: .6rem; color: var(--text-muted); line-height: 1.5; }
-        .src a { color: var(--accent-cyan); }
-        body.sol .rain-bar { background: #e2e8f0; }
-        body.sol .tag-up { background: #e0f2fe; color: #075985; }
-        .perf-title { font-size: .7rem; font-weight: 800; color: #e2e8f0; margin-bottom: 4px; }
-
-        .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #059669; color: #fff; padding: 10px 16px; border-radius: 10px;
-                 font-size: .8rem; font-weight: 700; z-index: 1000; opacity: 0; transition: opacity .2s; pointer-events: none; }
-        .toast.show { opacity: 1; }
-        details.notes summary { cursor: pointer; font-size: .7rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
-        details.notes div { font-size: .68rem; color: var(--text-muted); line-height: 1.5; margin-top: 8px; }
-
-        @media (max-width: 480px) {
-            th, td { padding: 6px 3px; font-size: .64rem; }
-            .sum-val { font-size: .92rem; }
-            #map { height: 280px; }
-        }
+        body.sol { --fondo: #e9f0f9; --tarjeta: #ffffff; --campo: #f3f7fc; --borde: #b9c9df; --texto: #06244a; --texto-2: #24466f; --texto-3: #4a6588;
+                   --ok-fondo: #dcfce7; --alerta-fondo: #fef3c7; --peligro-fondo: #ffe4e6; --azul-claro: #0058b0; --dorado: #a07c00; }
+        body.sol .top { background: var(--azul); } body.sol .top-txt h1 { color: #fff; } body.sol .top-txt p { color: #dbeafe; }
+        body.sol .icon-btn { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); }
+        body.sol .st-ok .st-title { color: #166534; } body.sol .st-warn .st-title { color: #92400e; } body.sol .st-bad .st-title { color: #9f1239; }
+        body.sol .pill-ok { color: #166534; } body.sol .pill-warn { color: #92400e; } body.sol .pill-bad { color: #9f1239; }
+        body.sol .net.on { color: #166534; background: #dcfce7; } body.sol .net.off { color: #92400e; }
+        body.sol .sum-card.dest .sum-val { color: #fff; }
+        body.sol #barraRes { background: #fff; } body.sol #navInf { background: #fff; }
+        body.sol .btn-dorado { background: #eac102; border-color: #eac102; }
+        body.sol .rio-sub, body.sol .auto-tag { color: #0058b0; }
+        body.sol #map { background: #dfe8f3; }
+        body.sol .tag-up { color: #0b3f7d; background: #dbeafe; }
     </style>
 </head>
 <body>
 <div id="bienvenida" class="oculta" role="dialog" aria-label="Bienvenida">
     <div class="bv-box">
-        <div class="bv-logo"><svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0f172a" stroke="#1e293b"/><path d="M32 10 C32 10 18 26 18 34 a14 14 0 0 0 28 0 C46 26 32 10 32 10z" fill="#10b981"/><path d="M6 50 q6-6 13 0 t13 0 t13 0 t13 0" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/></svg></div>
+        <img class="bv-logo" src="emblema.png" alt="Escudo de la Infantería de Marina de Colombia">
         <div>
             <div class="bv-title">Calculadora Táctica<br>de Combustible</div>
-            <div class="bv-sub">Batallón Fluvial de Infantería de Marina · EOFBC 52-1 / 52-2 · Río Arauca</div>
+            <div class="bv-sub">Infantería de Marina de Colombia · BFLIM52 · Río Arauca</div>
+            <div class="bv-lema">VOLUNTAS OMNIA SUPERAT</div>
         </div>
         <div class="bv-feats">
             <div class="bv-feat"><div class="n">1</div><div><b>Elija el trayecto</b><span>Origen y destino sobre el río, en la lista o en el mapa.</span></div></div>
             <div class="bv-feat"><div class="n">2</div><div><b>Ajuste la operación</b><span>RPM, corriente, combustible a bordo e ida y regreso.</span></div></div>
             <div class="bv-feat"><div class="n">3</div><div><b>Revise y comparta</b><span>Viabilidad por bote, tiempo, costo e informe para WhatsApp.</span></div></div>
-            <div class="bv-feat"><div class="n">4</div><div><b>Vigile el río</b><span>Lluvia aguas arriba, caudal pronosticado y riesgo de creciente.</span></div></div>
+            <div class="bv-feat"><div class="n">4</div><div><b>Vigile el río</b><span>Lluvia aguas arriba, nivel pronosticado y riesgo de creciente.</span></div></div>
         </div>
-        <div class="bv-warn">Datos de consumo y velocidad PROVISIONALES hasta recibir las mediciones de los comandantes.</div>
         <button type="button" id="btnIniciar" class="bv-start">INICIAR PLANEAMIENTO</button>
+        <div class="bv-warn">Datos de consumo y velocidad PROVISIONALES hasta recibir las mediciones de los comandantes.</div>
         <div class="bv-foot">
             <label><input type="checkbox" id="chkNoBienvenida"> No mostrar al abrir</label>
             <span id="bvVersion"></span>
@@ -261,24 +292,29 @@
     </div>
 </div>
 
-<div class="container">
-
-    <header>
-        <div>
-            <div class="title-row"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0f172a" stroke="#1e293b"/><path d="M32 10 C32 10 18 26 18 34 a14 14 0 0 0 28 0 C46 26 32 10 32 10z" fill="#10b981"/><path d="M6 50 q6-6 13 0 t13 0 t13 0 t13 0" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/></svg><h1>Calculadora Táctica EOFBC</h1></div>
-            <p class="subtitle">Batallón Fluvial de Infantería de Marina — Control Operativo 52-1 / 52-2</p>
+<header class="top">
+    <div class="top-in">
+        <img src="emblema.png" alt="">
+        <div class="top-txt">
+            <h1>Calculadora Táctica EOFBC</h1>
+            <p>Infantería de Marina · Batallón Fluvial 52 · Reserva de seguridad 30%</p>
         </div>
-        <div class="hdr-actions">
+        <div class="top-act">
             <span id="netBadge" class="net on">EN LÍNEA</span>
-            <div class="badge">RESERVA <strong style="color: var(--accent-amber);">30%</strong></div>
-            <button type="button" id="btnSol" class="icon-btn" title="Modo sol (alto contraste)">☀</button>
-            <button type="button" id="btnInfo" class="icon-btn" title="Pantalla de inicio">ⓘ</button>
+            <button type="button" id="btnSol" class="icon-btn" title="Modo sol (alto contraste)" aria-label="Modo sol">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+            </button>
+            <button type="button" id="btnInfo" class="icon-btn" title="Pantalla de inicio" aria-label="Pantalla de inicio">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5"/></svg>
+            </button>
         </div>
-    </header>
+    </div>
+</header>
 
+<div class="container">
     <div class="grid">
 
-        <!-- ===================== RESUMEN (arriba en celular) ===================== -->
+        <!-- ===================== RESULTADO ===================== -->
         <div class="col" id="colRes">
             <div id="statusBox" class="status st-ok">
                 <div class="ico" id="statusIco">✔</div>
@@ -287,92 +323,60 @@
                     <div class="st-sub" id="statusSub"></div>
                 </div>
             </div>
-
             <div class="summary-grid">
-                <div class="sum-card">
-                    <span class="sum-title">Comb. requerido</span>
+                <div class="sum-card dest">
+                    <span class="sum-title">Combustible requerido</span>
                     <span id="cardConsumo" class="sum-val">0 gal</span>
                     <span id="cardDistEquiv" class="sum-sub"></span>
                 </div>
                 <div class="sum-card">
-                    <span class="sum-title">Costo misión</span>
-                    <span id="cardCostoTotal" class="sum-val" style="color:#a7f3d0;">$0</span>
+                    <span class="sum-title">Costo de la misión</span>
+                    <span id="cardCostoTotal" class="sum-val">$0</span>
                     <span id="cardPorcentaje" class="sum-sub"></span>
                 </div>
                 <div class="sum-card">
-                    <span class="sum-title">Comb. restante</span>
-                    <span id="cardRestante" class="sum-val" style="color:var(--accent-cyan);">0 gal</span>
+                    <span class="sum-title">Combustible restante</span>
+                    <span id="cardRestante" class="sum-val">0 gal</span>
                     <span id="cardMinimo" class="sum-sub"></span>
                 </div>
                 <div class="sum-card">
-                    <span class="sum-title">Autonomía (30%)</span>
-                    <span id="cardAutonomiaReserva" class="sum-val" style="color:var(--accent-amber);">0 MN</span>
+                    <span class="sum-title">Autonomía con reserva</span>
+                    <span id="cardAutonomiaReserva" class="sum-val">0 MN</span>
                     <span id="cardAutonomiaMax" class="sum-sub"></span>
                 </div>
             </div>
-
         </div>
 
         <!-- ===================== PARÁMETROS ===================== -->
         <div class="col" id="colParam">
             <div class="card" data-sec="plan">
-                <div class="card-title">Fuerza</div>
+                <div class="card-title"><span><span class="paso">1</span>Trayecto</span><span id="corrienteAuto" class="auto-tag"></span></div>
 
-                <div class="field-group">
-                    <span class="lbl">Modo de cálculo</span>
-                    <div class="toggle-group">
-                        <button type="button" id="btnModoGrupo" class="btn-toggle active">Consolidado</button>
-                        <button type="button" id="btnModoInd" class="btn-toggle">Individual</button>
-                    </div>
-                </div>
-
-                <div class="field-group">
-                    <label for="unidadSelect">Unidad operativa</label>
-                    <select id="unidadSelect"></select>
-                </div>
-
-                <div id="containerBoteInd" class="field-group hidden">
-                    <label for="boteIndSelect">Bote</label>
-                    <select id="boteIndSelect"></select>
-                </div>
-
-                <div class="field-group">
-                    <div class="row-between"><label for="nivelInput">Combustible a bordo</label><span id="nivelVal" class="auto-tag">100%</span></div>
-                    <input type="range" id="nivelInput" min="10" max="100" step="5" value="100">
-                </div>
-            </div>
-
-            <div class="card" data-sec="plan">
-                <div class="card-title">Trayecto</div>
-
-                <div class="field-group">
-                    <span class="lbl">Distancia</span>
-                    <div class="toggle-group">
-                        <button type="button" id="btnRuta" class="btn-toggle active">Por ruta del río</button>
-                        <button type="button" id="btnManual" class="btn-toggle">Manual</button>
-                    </div>
+                <div class="toggle-group">
+                    <button type="button" id="btnRuta" class="btn-toggle active">Por el río</button>
+                    <button type="button" id="btnManual" class="btn-toggle">Distancia manual</button>
                 </div>
 
                 <div id="boxRuta" class="field-group" style="gap:10px;">
                     <div class="field-group">
-                        <label for="origenSelect">Origen</label>
+                        <label for="origenSelect">Desde</label>
                         <select id="origenSelect"></select>
                     </div>
-                    <div class="flex-row">
+                    <div class="flex-row" style="align-items:flex-end;">
                         <div class="field-group" style="flex:1;">
-                            <label for="destinoSelect">Destino</label>
+                            <label for="destinoSelect">Hasta</label>
                             <select id="destinoSelect"></select>
                         </div>
-                        <button type="button" id="btnInvertir" class="btn btn-icon" title="Invertir origen y destino" style="align-self:flex-end;">⇅</button>
+                        <button type="button" id="btnInvertir" class="btn btn-icon" title="Invertir origen y destino" aria-label="Invertir origen y destino">⇅</button>
                     </div>
-                    <p class="hint">También puedes tocar un punto en el mapa para elegirlo como origen o destino.</p>
+                    <p class="hint">También puede tocar un punto en el mapa para elegirlo.</p>
                 </div>
 
                 <div id="boxManual" class="field-group hidden">
                     <label for="distanciaInput">Distancia a navegar (un sentido)</label>
                     <div class="flex-row">
                         <input type="number" id="distanciaInput" value="50" min="0" step="0.1" inputmode="decimal">
-                        <select id="unidadDistSelect" style="width: 90px;">
+                        <select id="unidadDistSelect" style="width: 100px;">
                             <option value="MN">MN</option>
                             <option value="KM">KM</option>
                             <option value="MI">MI</option>
@@ -380,59 +384,80 @@
                     </div>
                 </div>
 
-                <div class="field-group">
-                    <div class="row-between"><label for="sentidoSelect">Sentido de la ida</label><span id="corrienteAuto" class="auto-tag"></span></div>
-                    <select id="sentidoSelect">
-                        <option value="0">Aguas calmas / sin corriente</option>
-                        <option value="-1">Aguas arriba (contra corriente)</option>
-                        <option value="1">Aguas abajo (a favor)</option>
-                    </select>
+                <div class="toggle-group">
+                    <button type="button" id="btnSoloIda" class="btn-toggle">Solo ida</button>
+                    <button type="button" id="btnIdaVuelta" class="btn-toggle active">Ida y regreso</button>
                 </div>
 
-                <div class="field-group">
-                    <label for="corrienteKn">Velocidad de la corriente (nudos)</label>
-                    <div class="flex-row">
-                        <input type="number" id="corrienteKn" value="1.5" min="0" max="6" step="0.1" inputmode="decimal">
-                        <select id="temporadaSelect" style="width: 150px;">
-                            <option value="">Temporada…</option>
-                            <option value="2.5">Aguas altas</option>
-                            <option value="1.5">Aguas medias</option>
-                            <option value="0.8">Aguas bajas</option>
-                        </select>
+                <details class="notes">
+                    <summary>Corriente del río</summary>
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                        <div class="field-group">
+                            <label for="sentidoSelect">Sentido de la ida</label>
+                            <select id="sentidoSelect">
+                                <option value="0">Aguas calmas / sin corriente</option>
+                                <option value="-1">Aguas arriba (contra corriente)</option>
+                                <option value="1">Aguas abajo (a favor)</option>
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label for="corrienteKn">Velocidad de la corriente (nudos)</label>
+                            <div class="flex-row">
+                                <input type="number" id="corrienteKn" value="1.5" min="0" max="6" step="0.1" inputmode="decimal">
+                                <select id="temporadaSelect" style="width: 160px;">
+                                    <option value="">Temporada…</option>
+                                    <option value="2.5">Aguas altas</option>
+                                    <option value="1.5">Aguas medias</option>
+                                    <option value="0.8">Aguas bajas</option>
+                                </select>
+                            </div>
+                            <p class="hint">El sentido se pone solo según el trayecto. Valores de temporada provisionales.</p>
+                        </div>
                     </div>
-                    <p class="hint">Valores de temporada provisionales hasta recibir el formato de los comandantes.</p>
-                </div>
+                </details>
+            </div>
 
+            <div class="card" data-sec="plan">
+                <div class="card-title"><span><span class="paso">2</span>Botes</span></div>
+                <div class="toggle-group">
+                    <button type="button" id="btnModoGrupo" class="btn-toggle active">Toda la unidad</button>
+                    <button type="button" id="btnModoInd" class="btn-toggle">Un bote</button>
+                </div>
                 <div class="field-group">
-                    <span class="lbl">Tipo de misión</span>
-                    <div class="toggle-group">
-                        <button type="button" id="btnSoloIda" class="btn-toggle">Solo ida</button>
-                        <button type="button" id="btnIdaVuelta" class="btn-toggle active">Ida y regreso</button>
-                    </div>
+                    <label for="unidadSelect">Unidad</label>
+                    <select id="unidadSelect"></select>
+                </div>
+                <div id="containerBoteInd" class="field-group hidden">
+                    <label for="boteIndSelect">Bote</label>
+                    <select id="boteIndSelect"></select>
+                </div>
+                <div class="field-group">
+                    <div class="row-between"><label for="nivelInput">Combustible a bordo</label><span id="nivelVal" class="auto-tag" style="font-size:.95rem">100%</span></div>
+                    <input type="range" id="nivelInput" min="10" max="100" step="5" value="100">
                 </div>
             </div>
 
             <div class="card" data-sec="plan">
-                <div class="card-title">Operación</div>
-                <div class="field-group">
-                    <span class="lbl">Régimen de marcha (RPM)</span>
-                    <div class="rpm-grid" id="rpmBtns">
-                        <button type="button" class="rpm-btn" data-rpm="2500"><b>2.500</b><span>Patrullaje</span></button>
-                        <button type="button" class="rpm-btn" data-rpm="4000"><b>4.000</b><span>Económico</span></button>
-                        <button type="button" class="rpm-btn" data-rpm="4800"><b>4.800</b><span>Táctico</span></button>
-                        <button type="button" class="rpm-btn" data-rpm="5500"><b>5.500</b><span>Interdicción</span></button>
+                <div class="card-title"><span><span class="paso">3</span>Velocidad de marcha</span></div>
+                <div class="rpm-grid" id="rpmBtns">
+                    <button type="button" class="rpm-btn" data-rpm="2500"><b>2.500</b><span>Patrullaje</span></button>
+                    <button type="button" class="rpm-btn" data-rpm="4000"><b>4.000</b><span>Económico</span></button>
+                    <button type="button" class="rpm-btn" data-rpm="4800"><b>4.800</b><span>Táctico</span></button>
+                    <button type="button" class="rpm-btn" data-rpm="5500"><b>5.500</b><span>Interdicción</span></button>
+                </div>
+                <select id="rpmSelect" class="hidden" aria-hidden="true">
+                    <option value="2500">2.500 RPM — Patrullaje</option>
+                    <option value="4000">4.000 RPM — Crucero económico</option>
+                    <option value="4800" selected>4.800 RPM — Crucero táctico</option>
+                    <option value="5500">5.500 RPM — Interdicción</option>
+                </select>
+                <details class="notes">
+                    <summary>Precio del combustible</summary>
+                    <div class="field-group">
+                        <label for="precioGalonInput">Precio por galón (COP)</label>
+                        <input type="number" id="precioGalonInput" value="16000" min="0" step="100" inputmode="numeric">
                     </div>
-                    <select id="rpmSelect" class="hidden" aria-hidden="true">
-                        <option value="2500">2.500 RPM — Patrullaje</option>
-                        <option value="4000">4.000 RPM — Crucero económico</option>
-                        <option value="4800" selected>4.800 RPM — Crucero táctico</option>
-                        <option value="5500">5.500 RPM — Interdicción</option>
-                    </select>
-                </div>
-                <div class="field-group">
-                    <label for="precioGalonInput">Precio galón (COP)</label>
-                    <input type="number" id="precioGalonInput" value="16000" min="0" step="100" inputmode="numeric">
-                </div>
+                </details>
                 <details class="notes">
                     <summary>Cómo calcula</summary>
                     <div>
@@ -447,26 +472,25 @@
             </div>
 
             <div class="card" data-sec="flota">
-                <details class="notes" id="detFlota">
-                    <summary style="color:var(--accent-green-bright);">Datos de la flota por RPM <span class="pill pill-warn" style="margin-left:6px;">PROVISIONAL</span></summary>
-                    <div>
-                        Consumo de fábrica Mercury a máximas RPM, curva típica de motor 4 tiempos y velocidades estimadas.
-                        Reemplace con lo que reporten los comandantes: los cambios se guardan en este dispositivo.
-                    </div>
-                    <div id="editorPerfiles" style="margin-top:10px; display:flex; flex-direction:column; gap:12px;"></div>
-                    <div class="flex-row" style="margin-top:10px; justify-content:flex-end;">
-                        <button type="button" id="btnRestaurar" class="btn">Restaurar valores de referencia</button>
-                    </div>
+                <div class="card-title"><span>Datos de la flota por RPM</span><span class="pill pill-warn">PROVISIONAL</span></div>
+                <p class="hint">Consumo de fábrica Mercury a máximas RPM, curva típica de motor 4 tiempos y velocidades estimadas.
+                    Reemplace con lo que reporten los comandantes: los cambios se guardan en este dispositivo.</p>
+                <details class="notes" id="detFlota" open>
+                    <summary>Consumo y velocidad por tipo de bote</summary>
+                    <div id="editorPerfiles" style="margin-top:10px; display:flex; flex-direction:column; gap:14px;"></div>
                 </details>
+                <div class="flex-row" style="justify-content:flex-end;">
+                    <button type="button" id="btnRestaurar" class="btn">Restaurar valores de referencia</button>
+                </div>
             </div>
         </div>
 
-        <!-- ===================== MAPA Y DETALLE ===================== -->
+        <!-- ===================== MAPA, DETALLE Y RÍO ===================== -->
         <div class="col" id="colDet">
             <div class="card" data-sec="mapa">
                 <div class="card-title">
-                    <span>Mapa táctico — Río Arauca</span>
-                    <span id="mapInfo" style="font-size:.62rem; color: var(--accent-cyan);">TRAYECTO COLOMBIANO</span>
+                    <span>Mapa del río Arauca</span>
+                    <span id="mapInfo" class="auto-tag" style="font-size:.85rem">TRAYECTO COLOMBIANO</span>
                 </div>
                 <div id="map"></div>
                 <div class="map-legend">
@@ -479,53 +503,39 @@
             </div>
 
             <div class="card" data-sec="detalle">
-                <div class="row-between" style="border-bottom:1px solid var(--border-color); padding-bottom:6px;">
-                    <h3 id="tituloDetalle" style="font-size:.74rem; font-weight:700; text-transform:uppercase;">Desglose de flotilla</h3>
+                <div class="card-title">
+                    <h2 id="tituloDetalle">Detalle por bote</h2>
                     <span id="badgeModo" class="pill pill-ok">CONSOLIDADO</span>
                 </div>
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Bote / Motor</th>
-                                <th class="c">A bordo</th>
-                                <th class="c">Consumo</th>
-                                <th class="c">Costo</th>
-                                <th class="r">Autonomía</th>
-                                <th class="c col-estado">Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaCuerpo"></tbody>
-                    </table>
-                </div>
+                <div id="tablaCuerpo" class="botes"></div>
                 <div class="flex-row" style="justify-content:flex-end; flex-wrap:wrap;">
                     <button type="button" id="btnCopiar" class="btn">Copiar informe</button>
-                    <button type="button" id="btnCompartir" class="btn btn-primary">Compartir</button>
+                    <button type="button" id="btnCompartir" class="btn btn-primary">Compartir por WhatsApp</button>
                 </div>
             </div>
 
             <div class="card" data-sec="rio" id="cardRio">
                 <div class="card-title">
-                    <span>Río y clima — pronóstico de creciente</span>
-                    <button type="button" id="btnActClima" class="btn" style="padding:6px 10px; font-size:.65rem;">↻ Actualizar</button>
+                    <span>Río y clima</span>
+                    <button type="button" id="btnActClima" class="btn" style="min-height:38px;padding:8px 12px;font-size:.8rem;">↻ Actualizar</button>
                 </div>
                 <div id="climaEstado" class="hint">Sin datos de clima todavía. Toque Actualizar con conexión a internet.</div>
 
                 <div id="rioAlerta" class="rio-alerta st-ok hidden">
                     <div class="t" id="rioAlertaT"></div>
                     <div class="s" id="rioAlertaS"></div>
-                    <div><button type="button" id="btnUsarAltas" class="btn hidden" style="margin-top:6px; padding:7px 10px; font-size:.68rem;">Usar corriente de aguas altas en el cálculo</button></div>
+                    <div><button type="button" id="btnUsarAltas" class="btn btn-dorado hidden" style="margin-top:6px;">Usar corriente de aguas altas en el cálculo</button></div>
                 </div>
 
-                <div class="rio-sub">Nivel en la regla del PFA 20 de Julio — pronóstico 3 días</div>
+                <div class="rio-sub">Nivel en la regla del PFA 20 de Julio</div>
                 <div id="graficoNivel"></div>
                 <div id="nivelPronostico" class="hint"></div>
 
                 <div class="rio-sub">Registrar nivel de hoy</div>
                 <div class="log-row">
                     <div class="field-group"><label for="logFecha">Fecha</label><input type="date" id="logFecha"></div>
-                    <div class="field-group"><label for="logNivel">Nivel (m)</label><input type="number" id="logNivel" step="0.1" min="0" inputmode="decimal" placeholder="ej. 4.5"></div>
-                    <button type="button" id="btnLogGuardar" class="btn btn-primary" style="height:44px;">Guardar</button>
+                    <div class="field-group"><label for="logNivel">Nivel (m)</label><input type="number" id="logNivel" step="0.1" min="0" inputmode="decimal" placeholder="4.5"></div>
+                    <button type="button" id="btnLogGuardar" class="btn btn-primary" style="min-height:48px;">Guardar</button>
                 </div>
                 <details class="notes">
                     <summary>Bitácora de nivel</summary>
@@ -561,12 +571,18 @@
         </div>
     </div>
 </div>
+
+<div id="barraRes">
+    <div class="br-txt"><b id="brTitulo">—</b><span id="brDatos"></span></div>
+    <button type="button" id="btnVerDetalle" class="btn btn-primary">Ver botes</button>
+</div>
+
 <nav id="navInf" aria-label="Secciones">
-    <button type="button" data-go="plan"><span class="ic">⚙</span>Planear</button>
-    <button type="button" data-go="mapa"><span class="ic">🗺</span>Mapa</button>
-    <button type="button" data-go="detalle"><span class="ic">☰</span>Detalle</button>
-    <button type="button" data-go="rio"><span class="ic">🌧</span>Río</button>
-    <button type="button" data-go="flota"><span class="ic">⛴</span>Flota</button>
+    <button type="button" data-go="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Planear</button>
+    <button type="button" data-go="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Mapa</button>
+    <button type="button" data-go="detalle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-2.5 4.5h-13z"/><path d="M6 15V9h8l3 6M9 9V5"/></svg>Botes</button>
+    <button type="button" data-go="rio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 7.5a3.75 3.75 0 0 1 .5 7.5"/><path d="M8 18l-1 2.5M12 17l-1 2.5M16 18l-1 2.5"/></svg>Río</button>
+    <button type="button" data-go="flota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Flota</button>
 </nav>
 <div id="toast" class="toast"></div>
 
@@ -577,7 +593,7 @@
 // =====================================================================
 // CONFIGURACIÓN — editar aquí cuando cambie la flota o los consumos
 // =====================================================================
-var APP_VERSION = "3.3";
+var APP_VERSION = "4.0";
 var RESERVA = 0.30;          // 30% del combustible a bordo no se planifica
 var MN_A_KM = 1.852;
 
@@ -714,7 +730,7 @@ function initMap() {
     L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
 
     L.polyline(ruta, { color: "#22d3ee", weight: 3, opacity: 0.45, dashArray: "6, 6" }).addTo(map);
-    capaTramo = L.polyline([], { color: "#22d3ee", weight: 6, opacity: 0.95 }).addTo(map);
+    capaTramo = L.polyline([], { color: "#eac102", weight: 6, opacity: 0.95 }).addTo(map);
     capaLimite = L.layerGroup().addTo(map);
 
     puntosControl.forEach(function (p, i) {
@@ -820,7 +836,7 @@ function calcular(ajustarMapa) {
     var fIda = sIda;   // usado por el informe
 
     var botes = estado.modo === "grupo" ? unidad.botes : [unidad.botes[parseInt($("boteIndSelect").value, 10) || 0]];
-    $("tituloDetalle").textContent = estado.modo === "grupo" ? "Consolidado: " + unidad.nombre : "Detalle: " + unidad.nombre + " · " + botes[0].nombre;
+    $("tituloDetalle").textContent = estado.modo === "grupo" ? "Botes de la " + unidad.nombre : unidad.nombre + " · " + botes[0].nombre;
 
     var tot = { cap: 0, bordo: 0, cons: 0, minimo: 0 };
     var peor = 0;               // 0 ok, 1 sin reserva, 2 insuficiente
@@ -849,22 +865,24 @@ function calcular(ajustarMapa) {
         filas.push({ b: b, consumo: consumo, bordo: bordo, pct: bordo > 0 ? consumo / bordo * 100 : 0, autoRes: autoRes, est: est, costo: consumo * precio, minimo: minimo, horas: horas, sog: ti.sog, galMN: cIda });
     });
 
-    // Tabla
+    // Tarjetas por bote
     var etiquetas = [["APTO", "pill-ok"], ["SIN RESERVA", "pill-warn"], ["INSUFICIENTE", "pill-bad"]];
     var html = "";
     filas.forEach(function (f) {
-        var color = f.est === 2 ? "#f43f5e" : f.est === 1 ? "#f59e0b" : "#10b981";
-        html += "<tr>" +
-            "<td><div style='font-weight:bold;color:#fff'>" + f.b.nombre + "</div><div class='muted' style='color:#34d399'>" + f.b.motor + "</div><span class='pill m-only " + etiquetas[f.est][1] + "'>" + etiquetas[f.est][0] + "</span></td>" +
-            "<td class='c'>" + fmt(f.bordo, 0) + " gal<div class='muted'>de " + f.b.cap + "</div></td>" +
-            "<td class='c'><b style='color:#34d399'>" + fmt(f.consumo, 1) + " gal</b>" +
-            "<div class='progress-bar'><div class='progress-fill' style='width:" + Math.min(100, f.pct) + "%;background:" + color + "'></div><div class='progress-mark'></div></div>" +
-            "<div class='muted'>" + (isFinite(f.pct) ? fmt(f.pct, 0) + "% del tanque" : "No avanza") + "</div>" +
-            "<div class='muted'>" + fmtHoras(f.horas) + " · " + fmt(Math.max(0, f.sog), 1) + " kn · " + (isFinite(f.galMN) ? fmt(f.galMN, 2) : "—") + " gal/MN</div></td>" +
-            "<td class='c' style='color:#fff;font-weight:bold'>" + fmtCOP(f.costo) + "</td>" +
-            "<td class='r'><b style='color:#fbbf24'>" + fmt(f.autoRes, 0) + " MN</b><div class='muted'>" + fmt(f.autoRes * MN_A_KM, 0) + " KM</div></td>" +
-            "<td class='c col-estado'><span class='pill " + etiquetas[f.est][1] + "'>" + etiquetas[f.est][0] + "</span></td>" +
-            "</tr>";
+        var color = f.est === 2 ? "var(--peligro)" : f.est === 1 ? "var(--alerta)" : "var(--ok)";
+        html += "<div class='bote e" + f.est + "'>" +
+            "<div class='bote-cab'><div><b>" + f.b.nombre + "</b><small>" + f.b.motor + " · tanque " + f.b.cap + " gal</small></div>" +
+            "<span class='pill " + etiquetas[f.est][1] + "'>" + etiquetas[f.est][0] + "</span></div>" +
+            "<div><div class='progress-bar'><div class='progress-fill' style='width:" + Math.min(100, isFinite(f.pct) ? f.pct : 100) + "%;background:" + color + "'></div><div class='progress-mark' title='Límite 70% (reserva 30%)'></div></div>" +
+            "<div class='tanque-txt'><span>Usa " + (isFinite(f.pct) ? fmt(f.pct, 0) + "% de lo que lleva" : "— no avanza contra la corriente") + "</span><span>▏70% = límite con reserva</span></div></div>" +
+            "<div class='bote-datos'>" +
+            "<div><span>Consumo</span><strong>" + fmt(f.consumo, 1) + " gal</strong></div>" +
+            "<div><span>A bordo</span><strong>" + fmt(f.bordo, 0) + " gal</strong></div>" +
+            "<div><span>Tiempo</span><strong>" + fmtHoras(f.horas) + "</strong></div>" +
+            "<div><span>Velocidad · consumo</span><strong>" + fmt(Math.max(0, f.sog), 1) + " kn · " + (isFinite(f.galMN) ? fmt(f.galMN, 2) : "—") + " gal/MN</strong></div>" +
+            "<div><span>Autonomía con reserva</span><strong>" + fmt(f.autoRes, 0) + " MN</strong></div>" +
+            "<div><span>Costo</span><strong>" + fmtCOP(f.costo) + "</strong></div>" +
+            "</div></div>";
     });
     $("tablaCuerpo").innerHTML = html;
 
@@ -892,6 +910,12 @@ function calcular(ajustarMapa) {
         box.className = "status st-bad"; $("statusIco").textContent = "✖"; $("statusTitle").textContent = "Combustible insuficiente";
         $("statusSub").textContent = (!isFinite(tot.cons) ? "La corriente es más rápida que algún bote a estas RPM. " : "") + "Al menos un bote no alcanza a completar la misión. Bote limitante: " + (limitante ? limitante.nombre + " (" + limitante.motor + ")" : "—") + ".";
     }
+
+    // Barra de resultado (celular)
+    var br = $("barraRes");
+    br.className = peor ? "e" + peor : "";
+    $("brTitulo").textContent = ["✔ Misión viable", "⚠ Consume la reserva", "✖ Combustible insuficiente"][peor];
+    $("brDatos").textContent = fmt(tot.cons, 0) + " gal · " + fmtHoras(tiempoMax) + " · " + fmt(D * (estado.idaVuelta ? 2 : 1), 0) + " MN";
 
     ultimoResultado = { unidad: unidad, botes: botes, filas: filas, tot: tot, D: D, fIda: fIda, corrKn: corrKn, precio: precio, rpm: rpm, nivel: nivel, peor: peor, autoMin: autoMin, radioMin: radioMin, tiempoMax: tiempoMax };
     actualizarMapa({ distMN: D, autoResMN: autoMin, radioAccionMN: radioMin }, ajustarMapa);
@@ -1531,7 +1555,7 @@ function sincronizarRPM() {
 }
 function aplicarSol(on) {
     document.body.classList.toggle("sol", on);
-    var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", on ? "#ffffff" : "#0f172a");
+    var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", on ? "#0066ca" : "#072a54");
     pref("sol", on ? "1" : "0");
 }
 function estadoRed() {
@@ -1546,6 +1570,7 @@ function initUX() {
     $("btnInfo").onclick = function () { mostrarBienvenida(true); };
     $("btnSol").onclick = function () { aplicarSol(!document.body.classList.contains("sol")); };
     document.querySelectorAll("#navInf button").forEach(function (b) { b.onclick = function () { irA(b.dataset.go); }; });
+    $("btnVerDetalle").onclick = function () { irA("detalle"); };
     document.querySelectorAll(".rpm-btn").forEach(function (b) {
         b.onclick = function () { $("rpmSelect").value = b.dataset.rpm; sincronizarRPM(); calcular(); };
     });

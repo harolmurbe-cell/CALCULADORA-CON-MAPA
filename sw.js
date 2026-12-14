@@ -1,7 +1,7 @@
 // Service worker: la app funciona sin señal una vez abierta con conexión.
 // Cambie VERSION cada vez que publique cambios para forzar la actualización.
-var VERSION = "eofbc-v3.3";
-var APP = ["./", "./index.html", "./ruta_arauca.js", "./nivel_historico.js", "./manifest.json", "./icon-192.png", "./icon-512.png",
+var VERSION = "eofbc-v4.0";
+var APP = ["./", "./index.html", "./ruta_arauca.js", "./nivel_historico.js", "./manifest.json", "./emblema.png", "./icon-192.png", "./icon-512.png",
            "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 var TILES = "eofbc-tiles";
 var MAX_TILES = 1500;
