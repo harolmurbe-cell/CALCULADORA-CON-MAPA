@@ -124,6 +124,18 @@
         .sum-card.dest .sum-title, .sum-card.dest .sum-sub { color: #dbeafe; }
         .sum-sub { font-size: .74rem; color: var(--texto-3); }
 
+        /* ---------- Selección de botes ---------- */
+        .chips-botes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .chip-bote { display: flex; align-items: center; gap: 10px; border: 1px solid var(--borde); background: var(--campo); color: var(--texto-2);
+                     border-radius: 14px; padding: 10px 12px; cursor: pointer; text-align: left; min-height: 56px; }
+        .chip-bote .chk { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--texto-3); flex: none; display: flex; align-items: center; justify-content: center;
+                          font-size: .85rem; font-weight: 900; color: transparent; }
+        .chip-bote b { display: block; font-size: .95rem; color: var(--texto); }
+        .chip-bote small { font-size: .74rem; }
+        .chip-bote.on { border-color: var(--azul); background: rgba(0,102,202,.22); }
+        .chip-bote.on .chk { background: var(--azul); border-color: var(--azul); color: #fff; }
+        body.sol .chip-bote.on { background: #dbeafe; }
+
         /* ---------- RPM ---------- */
         .rpm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
         @media (min-width: 420px) { .rpm-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -235,6 +247,7 @@
             #navInf button svg { width: 24px; height: 24px; }
             #navInf button.active { color: #fff; background: var(--azul); }
             body[data-tab="plan"] #barraRes { display: flex; }
+            body[data-tab="plan"] .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
             #barraRes { position: fixed; left: 8px; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 899; align-items: center; gap: 10px;
                         background: #0b3f7d; border: 1px solid var(--borde); border-left: 6px solid var(--ok); border-radius: 14px; padding: 9px 10px 9px 12px;
                         box-shadow: 0 8px 22px rgba(0,0,0,.35); }
@@ -420,12 +433,16 @@
             <div class="card" data-sec="plan">
                 <div class="card-title"><span><span class="paso">2</span>Botes</span></div>
                 <div class="toggle-group">
-                    <button type="button" id="btnModoGrupo" class="btn-toggle active">Toda la unidad</button>
+                    <button type="button" id="btnModoGrupo" class="btn-toggle active">Varios botes</button>
                     <button type="button" id="btnModoInd" class="btn-toggle">Un bote</button>
                 </div>
                 <div class="field-group">
                     <label for="unidadSelect">Unidad</label>
                     <select id="unidadSelect"></select>
+                </div>
+                <div id="containerBotesSel" class="field-group">
+                    <div class="row-between"><span class="lbl">¿Qué botes van?</span><span id="botesSelInfo" class="auto-tag"></span></div>
+                    <div id="chipsBotes" class="chips-botes"></div>
                 </div>
                 <div id="containerBoteInd" class="field-group hidden">
                     <label for="boteIndSelect">Bote</label>
@@ -537,6 +554,23 @@
                     <div class="field-group"><label for="logNivel">Nivel (m)</label><input type="number" id="logNivel" step="0.1" min="0" inputmode="decimal" placeholder="4.5"></div>
                     <button type="button" id="btnLogGuardar" class="btn btn-primary" style="min-height:48px;">Guardar</button>
                 </div>
+                <div class="row-between" style="flex-wrap:wrap;">
+                    <span id="syncEstado" class="hint"></span>
+                    <button type="button" id="btnReporte" class="btn btn-dorado hidden">Enviar reporte por WhatsApp</button>
+                </div>
+                <details class="notes" id="detSync">
+                    <summary>Compartir lecturas entre celulares (Google Sheets)</summary>
+                    <div style="display:flex;flex-direction:column;gap:10px;">
+                        <p class="hint" style="margin:0">Con la dirección del servicio, este celular recibe las lecturas de la unidad. Con la clave, además puede registrarlas (solo el encargado del reporte).</p>
+                        <div class="field-group"><label for="syncUrl">Dirección del servicio (termina en /exec)</label><input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></div>
+                        <div class="field-group"><label for="syncClave">Clave del encargado (opcional)</label><input type="password" id="syncClave" autocomplete="off"></div>
+                        <div class="field-group"><label for="syncNombre">Grado y nombre de quien registra</label><input type="text" id="syncNombre" autocomplete="off" placeholder="ej. IM. Pérez"></div>
+                        <div class="flex-row" style="justify-content:flex-end;flex-wrap:wrap;">
+                            <button type="button" id="btnSyncGuardar" class="btn">Guardar configuración</button>
+                            <button type="button" id="btnSyncAhora" class="btn btn-primary">Sincronizar ahora</button>
+                        </div>
+                    </div>
+                </details>
                 <details class="notes">
                     <summary>Bitácora de nivel</summary>
                     <div id="logResumen"></div>
@@ -593,7 +627,7 @@
 // =====================================================================
 // CONFIGURACIÓN — editar aquí cuando cambie la flota o los consumos
 // =====================================================================
-var APP_VERSION = "4.0";
+var APP_VERSION = "4.2";
 var RESERVA = 0.30;          // 30% del combustible a bordo no se planifica
 var MN_A_KM = 1.852;
 
@@ -705,8 +739,15 @@ function puntoADistancia(idxInicio, dir, mn) {
 // =====================================================================
 var estado = {
     modo: "grupo", dist: "ruta", idaVuelta: true, corrienteManual: false,
-    origen: IDX_BASE, destino: 4
+    origen: IDX_BASE, destino: 4,
+    seleccion: {}          // por unidad: índices de los botes que van (vacío = todos)
 };
+function botesSeleccionados(claveUnidad) {
+    var total = unidadesData[claveUnidad].botes.length, sel = estado.seleccion[claveUnidad];
+    if (!Array.isArray(sel)) return unidadesData[claveUnidad].botes.map(function (b, i) { return i; });
+    sel = sel.filter(function (i) { return i >= 0 && i < total; });
+    return sel.length ? sel : [0];
+}
 var $ = function (id) { return document.getElementById(id); };
 var map, capaTramo, capaLimite, marcadores = [];
 
@@ -835,8 +876,13 @@ function calcular(ajustarMapa) {
     var corrKn = num("corrienteKn", 0);
     var fIda = sIda;   // usado por el informe
 
-    var botes = estado.modo === "grupo" ? unidad.botes : [unidad.botes[parseInt($("boteIndSelect").value, 10) || 0]];
-    $("tituloDetalle").textContent = estado.modo === "grupo" ? "Botes de la " + unidad.nombre : unidad.nombre + " · " + botes[0].nombre;
+    var claveU = $("unidadSelect").value;
+    var botes = estado.modo === "grupo"
+        ? botesSeleccionados(claveU).map(function (i) { return unidad.botes[i]; })
+        : [unidad.botes[parseInt($("boteIndSelect").value, 10) || 0]];
+    $("tituloDetalle").textContent = estado.modo === "grupo"
+        ? unidad.nombre + " · " + botes.length + " de " + unidad.botes.length + " botes"
+        : unidad.nombre + " · " + botes[0].nombre;
 
     var tot = { cap: 0, bordo: 0, cons: 0, minimo: 0 };
     var peor = 0;               // 0 ok, 1 sin reserva, 2 insuficiente
@@ -935,6 +981,7 @@ function textoInforme() {
     var est = ["VIABLE CON RESERVA", "CONSUME RESERVA", "COMBUSTIBLE INSUFICIENTE"][r.peor];
     var l = [
         "*PLANEAMIENTO COMBUSTIBLE — " + r.unidad.nombre + "*",
+        "Botes: " + r.botes.map(function (b) { return b.nombre; }).join(", ") + " (" + r.botes.length + " de " + r.unidad.botes.length + ")",
         "Fecha: " + new Date().toLocaleString("es-CO"),
         "Trayecto: " + tray + (estado.idaVuelta ? " (ida y regreso)" : " (solo ida)"),
         "Distancia: " + fmt(r.D, 1) + " MN / " + fmt(r.D * MN_A_KM, 1) + " KM por sentido",
@@ -1003,6 +1050,29 @@ function renderBotes() {
         s.appendChild(o);
     });
     if (prev && prev < botes.length) s.value = prev;
+    renderChipsBotes();
+}
+
+function renderChipsBotes() {
+    var claveU = $("unidadSelect").value, botes = unidadesData[claveU].botes, sel = botesSeleccionados(claveU);
+    $("chipsBotes").innerHTML = botes.map(function (b, i) {
+        var on = sel.indexOf(i) >= 0;
+        return "<button type='button' class='chip-bote" + (on ? " on" : "") + "' data-i='" + i + "' aria-pressed='" + on + "'>" +
+            "<span class='chk'>✓</span><span><b>" + b.nombre + "</b><small>" + b.motor + " · " + b.cap + " gal</small></span></button>";
+    }).join("");
+    $("botesSelInfo").textContent = sel.length + " de " + botes.length + " seleccionados";
+    $("chipsBotes").querySelectorAll(".chip-bote").forEach(function (btn) {
+        btn.onclick = function () {
+            var i = parseInt(btn.dataset.i, 10), actual = botesSeleccionados(claveU).slice(), k = actual.indexOf(i);
+            if (k >= 0) {
+                if (actual.length === 1) { toast("Debe ir al menos un bote"); return; }
+                actual.splice(k, 1);
+            } else actual.push(i);
+            actual.sort(function (a, b) { return a - b; });
+            estado.seleccion[claveU] = actual;
+            renderChipsBotes(); calcular();
+        };
+    });
 }
 
 function activar(a, b, on) { $(a).classList.toggle("active", on); $(b).classList.toggle("active", !on); }
@@ -1012,13 +1082,14 @@ function sincronizarUI() {
     activar("btnRuta", "btnManual", estado.dist === "ruta");
     activar("btnIdaVuelta", "btnSoloIda", estado.idaVuelta);
     $("containerBoteInd").classList.toggle("hidden", estado.modo === "grupo");
+    $("containerBotesSel").classList.toggle("hidden", estado.modo !== "grupo");
     $("boxRuta").classList.toggle("hidden", estado.dist !== "ruta");
     $("boxManual").classList.toggle("hidden", estado.dist === "ruta");
     $("origenSelect").value = estado.origen;
     $("destinoSelect").value = estado.destino;
     $("nivelVal").textContent = $("nivelInput").value + "%";
     var bm = $("badgeModo");
-    bm.textContent = estado.modo === "grupo" ? "CONSOLIDADO" : "INDIVIDUAL";
+    bm.textContent = estado.modo === "grupo" ? "VARIOS BOTES" : "UN BOTE";
     bm.className = "pill " + (estado.modo === "grupo" ? "pill-ok" : "pill-warn");
 }
 
@@ -1043,6 +1114,7 @@ function restaurar() {
             });
         });
         Object.keys(estado).forEach(function (k) { if (k in d.estado) estado[k] = d.estado[k]; });
+        if (!estado.seleccion || typeof estado.seleccion !== "object" || Array.isArray(estado.seleccion)) estado.seleccion = {};
         if (!(estado.origen < puntosControl.length)) estado.origen = IDX_BASE;
         if (!(estado.destino < puntosControl.length)) estado.destino = 4;
         if (d.campos.unidadSelect && unidadesData[d.campos.unidadSelect]) $("unidadSelect").value = d.campos.unidadSelect;
@@ -1368,6 +1440,7 @@ function renderClima() {
     var lluvia = serieLluviaArriba();
     var modA = modeloCaudal(base, nivel), modB = modeloLluvia(lluvia, nivel);
     var pronB = (modB && ultima) ? pronosticoPorLluvia(modB, lluvia, ultima, 3) : [];
+    ultimoPronostico = pronB;
     var pronA = [];
     if (modA && ultima) for (var k = 1; k <= 3; k++) {
         var f = sumarDias(ultima.f, k), v = nivelPorCaudal(modA, base, f);
@@ -1491,7 +1564,8 @@ function renderBitacora(nivel) {
     $("logLista").querySelectorAll("button[data-borrar]").forEach(function (b) {
         b.onclick = function () {
             grabarJSON(CLAVE_NIVEL, leerJSON(CLAVE_NIVEL, []).filter(function (r) { return r.f !== b.dataset.borrar; }));
-            renderClima();
+            marcarPendiente(null, b.dataset.borrar);
+            renderClima(); enviarPendientes();
         };
     });
 }
@@ -1505,6 +1579,120 @@ function copiarBitacora() {
     else copiarRespaldo(txt);
 }
 
+// =====================================================================
+// SINCRONIZACIÓN CON GOOGLE SHEETS (lecturas compartidas entre celulares)
+// =====================================================================
+var SYNC_URL_DEFECTO = "";   // pegar aquí la dirección /exec para que todos los celulares la tengan sin configurar
+var CLAVE_SYNC = "eofbc_sync_v1", CLAVE_PEND = "eofbc_sync_pend_v1";
+var syncInfo = { ultima: null, error: null, enviando: false };
+
+function syncCfg() {
+    var c = leerJSON(CLAVE_SYNC, {});
+    return { url: (c.url || SYNC_URL_DEFECTO || "").trim(), clave: c.clave || "", nombre: c.nombre || "" };
+}
+function pendientes() { return leerJSON(CLAVE_PEND, { lecturas: [], borrar: [] }); }
+
+function marcarPendiente(lectura, borrarFecha) {
+    var cfg = syncCfg();
+    if (!cfg.url || !cfg.clave) return;
+    var p = pendientes();
+    if (lectura) { p.lecturas = p.lecturas.filter(function (r) { return r.f !== lectura.f; }); p.borrar = p.borrar.filter(function (f) { return f !== lectura.f; }); p.lecturas.push(lectura); }
+    if (borrarFecha) { p.lecturas = p.lecturas.filter(function (r) { return r.f !== borrarFecha; }); if (p.borrar.indexOf(borrarFecha) < 0) p.borrar.push(borrarFecha); }
+    grabarJSON(CLAVE_PEND, p);
+}
+
+function estadoSync() {
+    var cfg = syncCfg(), p = pendientes(), n = p.lecturas.length + p.borrar.length, t;
+    if (!cfg.url) t = "Lecturas guardadas solo en este celular. Configure el servicio para compartirlas.";
+    else if (n && navigator.onLine === false) t = "⏳ " + n + " lectura(s) pendiente(s): se enviarán cuando haya señal.";
+    else if (n) t = "⏳ " + n + " lectura(s) pendiente(s) de envío" + (syncInfo.error ? " (" + syncInfo.error + ")" : "") + ".";
+    else if (syncInfo.ultima) t = "☁ Lecturas compartidas · sincronizado " + new Date(syncInfo.ultima).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }) + (cfg.clave ? "" : " · solo lectura");
+    else t = cfg.clave ? "☁ Conectado a la hoja de la unidad." : "☁ Conectado a la hoja de la unidad · solo lectura.";
+    $("syncEstado").textContent = t;
+}
+
+// Enviar pendientes (POST con texto plano para evitar bloqueos del navegador)
+function enviarPendientes() {
+    var cfg = syncCfg(), p = pendientes();
+    if (!cfg.url || !cfg.clave || syncInfo.enviando || (!p.lecturas.length && !p.borrar.length) || navigator.onLine === false) { estadoSync(); return Promise.resolve(); }
+    syncInfo.enviando = true;
+    var enviadas = JSON.parse(JSON.stringify(p));
+    return fetch(cfg.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ clave: cfg.clave, lecturas: enviadas.lecturas, borrar: enviadas.borrar }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+            if (!j || !j.ok) { syncInfo.error = j && j.error === "clave" ? "clave incorrecta" : "error del servicio"; return; }
+            var ahora = pendientes();   // quitar solo lo enviado (pudo agregarse algo mientras tanto)
+            ahora.lecturas = ahora.lecturas.filter(function (r) { return !enviadas.lecturas.some(function (e) { return e.f === r.f && e.m === r.m; }); });
+            ahora.borrar = ahora.borrar.filter(function (f) { return enviadas.borrar.indexOf(f) < 0; });
+            grabarJSON(CLAVE_PEND, ahora);
+            syncInfo.error = null; syncInfo.ultima = Date.now();
+        })
+        .catch(function () { syncInfo.error = "sin conexión con el servicio"; })
+        .then(function () { syncInfo.enviando = false; estadoSync(); });
+}
+
+// Traer las lecturas de la hoja y unirlas a la bitácora de este celular
+function traerLecturas() {
+    var cfg = syncCfg();
+    if (!cfg.url || navigator.onLine === false) { estadoSync(); return Promise.resolve(); }
+    return fetch(cfg.url).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.ok || !Array.isArray(j.lecturas)) throw new Error("respuesta");
+        var p = pendientes(), local = {}, cambios = 0;
+        leerJSON(CLAVE_NIVEL, []).forEach(function (r) { local[r.f] = r; });
+        var remotas = {};
+        j.lecturas.forEach(function (r) {
+            remotas[r.f] = true;
+            if (p.lecturas.some(function (x) { return x.f === r.f; }) || p.borrar.indexOf(r.f) >= 0) return;  // lo local pendiente manda
+            if (!local[r.f] || local[r.f].m !== r.m) { local[r.f] = { f: r.f, m: r.m, por: r.por, nube: true }; cambios++; }
+        });
+        // lecturas que vinieron de la hoja y ya no están allí (borradas por el encargado)
+        Object.keys(local).forEach(function (f) { if (local[f].nube && !remotas[f]) { delete local[f]; cambios++; } });
+        grabarJSON(CLAVE_NIVEL, Object.keys(local).map(function (f) { return local[f]; }));
+        syncInfo.ultima = Date.now(); syncInfo.error = null;
+        if (cambios) renderClima();
+    }).catch(function () { syncInfo.error = "no se pudo leer la hoja"; }).then(estadoSync);
+}
+
+function sincronizar() { return enviarPendientes().then(traerLecturas); }
+
+// Reporte diario para WhatsApp
+function textoReporte(f) {
+    var nivel = serieNivel(), m = nivel[f], ant = nivel[sumarDias(f, -1)];
+    if (m == null) return "";
+    var l = ["*NIVEL DEL RÍO ARAUCA — PFA 20 de Julio*", "Fecha: " + fechaCorta(f) + "/" + f.slice(0, 4), "Nivel: *" + fmt(m, 2) + " m*" +
+        (ant != null ? " (" + (m - ant >= 0 ? "+" : "") + fmt(m - ant, 2) + " m frente a ayer)" : "")];
+    if (ultimoPronostico && ultimoPronostico.length) l.push("Pronóstico por lluvia: " + ultimoPronostico.map(function (p) { return fechaCorta(p.f) + " " + fmt(p.m, 1) + " m"; }).join(" · "));
+    var cfg = syncCfg(); if (cfg.nombre) l.push("Registró: " + cfg.nombre);
+    return l.join("\n");
+}
+var ultimoPronostico = [], ultimaFechaGuardada = null;
+function enviarReporte() {
+    var txt = textoReporte(ultimaFechaGuardada || hoyLocal());
+    if (!txt) { toast("No hay lectura para esa fecha"); return; }
+    try {
+        if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; }
+    } catch (e) {}
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+}
+
+function initSync() {
+    var c = syncCfg();
+    $("syncUrl").value = c.url; $("syncClave").value = c.clave; $("syncNombre").value = c.nombre;
+    if (!c.url) $("detSync").open = false;
+    $("btnSyncGuardar").onclick = function () {
+        var url = $("syncUrl").value.trim();
+        if (url && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { toast("La dirección debe ser de script.google.com y terminar en /exec"); return; }
+        grabarJSON(CLAVE_SYNC, { url: url, clave: $("syncClave").value, nombre: $("syncNombre").value.trim() });
+        toast("Configuración guardada"); sincronizar();
+    };
+    $("btnSyncAhora").onclick = function () { toast("Sincronizando…"); sincronizar().then(function () { toast(syncInfo.error ? "No se pudo: " + syncInfo.error : "Lecturas sincronizadas"); }); };
+    $("btnReporte").onclick = enviarReporte;
+    window.addEventListener("online", function () { sincronizar(); });
+    estadoSync();
+    sincronizar();
+}
+
 function initClima() {
     clima = leerJSON(CLAVE_CLIMA, null);
     archivo = leerJSON(CLAVE_ARCHIVO, null);
@@ -1515,14 +1703,20 @@ function initClima() {
         var f = $("logFecha").value, m = parseFloat(String($("logNivel").value).replace(",", "."));
         if (!f || !(m >= 0)) { toast("Indique fecha y nivel"); return; }
         var log = leerJSON(CLAVE_NIVEL, []).filter(function (r) { return r.f !== f; });
-        log.push({ f: f, m: m }); grabarJSON(CLAVE_NIVEL, log);
+        var cfgS = syncCfg();
+        log.push({ f: f, m: m, por: cfgS.nombre }); grabarJSON(CLAVE_NIVEL, log);
+        marcarPendiente({ f: f, m: m, por: cfgS.nombre });
         $("logNivel").value = ""; toast("Lectura guardada: " + fmt(m, 2) + " m");
+        ultimaFechaGuardada = f;
         renderClima();
+        $("btnReporte").classList.remove("hidden");
+        enviarPendientes();
     };
     $("btnUsarAltas").onclick = function () {
         $("temporadaSelect").value = "2.5"; $("corrienteKn").value = "2.5"; calcular(); toast("Corriente ajustada a aguas altas (2,5 kn)");
     };
     renderClima();
+    initSync();
     var viejo = !clima || (Date.now() - clima.t) > 3600000;
     if (viejo && navigator.onLine !== false) actualizarClima(false);
 }
